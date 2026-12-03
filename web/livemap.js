@@ -105,7 +105,7 @@ export class LiveMap {
 
     // Raster per 0,5 m, labels per meter
     ctx.lineWidth = 1;
-    ctx.font = '10px ui-monospace, monospace';
+    ctx.font = `${themeColor('--cv-fs-2', '10px')} ${themeColor('--canvas-mono', 'ui-monospace, monospace')}`;
     ctx.fillStyle = themeColor('--faint', '#5c6068');
     for (let x = Math.ceil(this.min[0] * 2) / 2; x <= this.max[0]; x += 0.5) {
       const [px] = this._px(x, 0);
@@ -142,10 +142,10 @@ export class LiveMap {
       const [x0, y0, x1, y1] = this.room;
       const rect = (a, b, c, d) => { const [px0, py1] = this._px(a, d), [px1, py0] = this._px(c, b); return [px0, py1, px1 - px0, py0 - py1]; };
       ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = 'rgba(235, 87, 87, 0.7)';
+      ctx.strokeStyle = themeColor('--err-a70', 'rgba(235, 87, 87, 0.7)');
       ctx.strokeRect(...rect(x0, y0, x1, y1));
       ctx.setLineDash([2, 4]);
-      ctx.strokeStyle = 'rgba(235, 87, 87, 0.3)';
+      ctx.strokeStyle = themeColor('--err-a30', 'rgba(235, 87, 87, .3)');
       const m = this.margin;
       ctx.strokeRect(...rect(x0 + m, y0 + m, x1 - m, y1 - m));
       ctx.setLineDash([]);
@@ -177,7 +177,7 @@ export class LiveMap {
       ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 7); ctx.lineTo(-3, 0); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
       ctx.restore();
       ctx.fillStyle = themeColor('--text', '#f7f8f8');
-      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.font = `600 ${themeColor('--cv-fs-3', '11px')} ${themeColor('--canvas-font', 'Inter, system-ui, sans-serif')}`;
       ctx.fillText(name, px + 10, py - 10);
     }
   }

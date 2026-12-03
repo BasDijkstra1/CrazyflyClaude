@@ -255,7 +255,7 @@ export async function startReplay(name) {
   const data = await res.json();
   if (data.error) { await tell(data.error); return; }
   const names = Object.keys(data.drones);
-  const palette = ['#4ea7fc', '#f2994a', '#bb87fc', '#4cb782'];
+  const palette = ['--a', '--b', '--drone-3', '--drone-4'].map(v => window.CFTheme.color(v));
   const replayColors = {};
   names.forEach((n, i) => { replayColors[n] = colors[n] || palette[i % palette.length]; });
   const [L, W] = data.room;

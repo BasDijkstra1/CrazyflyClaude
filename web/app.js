@@ -10,7 +10,8 @@ import { loadMode } from './mode.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
 const $ = id => document.getElementById(id);
-const PALETTE = ['#4ea7fc', '#f2994a', '#bb87fc', '#4cb782'];
+const PALETTE_VARS = ['--a', '--b', '--drone-3', '--drone-4'];     // kleuren komen uit theme.css, per thema
+const paletteColor = i => window.CFTheme.color(PALETTE_VARS[i % PALETTE_VARS.length]);
 const STATUS = {
   offline: 'offline', connecting: 'verbinden…', connected: 'verbonden',
   flying: 'vliegt', mission: 'missie', error: 'fout', reconnecting: 'opnieuw verbinden',
@@ -72,7 +73,7 @@ function onConfig(msg) {
   cfg = msg;
   window.dispatchEvent(new CustomEvent('cf-config', { detail: cfg }));
   try { applyLimits(); } catch (e) { console.error(e); }
-  Object.keys(cfg.drones).forEach((n, i) => { colors[n] = PALETTE[i % PALETTE.length]; });
+  Object.keys(cfg.drones).forEach((n, i) => { colors[n] = paletteColor(i); });
   $('sim-badge').classList.toggle('hidden', !cfg.sim);
   $('param-list').innerHTML = cfg.params.map(p => `<option value="${p}">`).join('');
   onConfigDecks(cfg);
@@ -645,6 +646,21 @@ window.addEventListener('message', e => {
   }
 });
 window.addEventListener('themechange', () => {
+  // Dronekleuren horen bij het thema: opnieuw zetten waar ze al getoond worden
+  if (cfg) {
+    Object.keys(cfg.drones).forEach((n, i) => { colors[n] = paletteColor(i); });
+    if (!replay) map.configure(cfg, colors);
+    $('map-legend').innerHTML = Object.entries(cfg.drones).map(([n, d]) =>
+      `<span><i class="swatch" style="background:${colors[n]}"></i>${n} · ${Math.round(d.height * 100)} cm</span>`).join('');
+    for (const [n, c] of Object.entries(cards)) {
+      c.el.style.setProperty('--c', colors[n]);
+      const sw = c.el.querySelector('.swatch'); if (sw) sw.style.background = colors[n];
+    }
+    if (selected && colors[selected]) {
+      $('view-swatch').style.background = colors[selected];
+      view.setAccent(parseInt(colors[selected].slice(1), 16));
+    }
+  }
   if (manualStart && localManual(manualStart)) {
     manualStart = manualStart.split('?')[0] + '?thema=' + manualTheme();
     $('manual-frame').src = (manualPage || manualStart.split('?')[0]) + '?thema=' + manualTheme();

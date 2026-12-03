@@ -19,7 +19,11 @@ const SENSORS = {
   down:  { origin: [0, -0.75, 0], dir: [0, -1, 0] },
 };
 
-const COLORS = { near: 0xeb5757, mid: 0xf2c94c, far: 0x4cb782, border: 0x2d7bff };
+// Kleuren van de sensorstralen komen uit theme.css, per thema
+const rayColors = () => {
+  const c = n => window.CFTheme.color(n);
+  return { near: c('--err'), mid: c('--warn'), far: c('--ok'), border: c('--ray-border'), down: c('--ray-down'), off: c('--ray-off') };
+};
 
 function mat(color, opts = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...opts });
@@ -456,11 +460,11 @@ export class Drone3D {
     for (const [key, s] of Object.entries(SENSORS)) {
       const group = new THREE.Group();
       const geom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-      const line = new THREE.Line(geom, new THREE.LineBasicMaterial({ color: COLORS.far, transparent: true, opacity: 0.9 }));
+      const line = new THREE.Line(geom, new THREE.LineBasicMaterial({ color: rayColors().far, transparent: true, opacity: 0.9 }));
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(16, 16),
-        new THREE.MeshBasicMaterial({ color: COLORS.far, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+        new THREE.MeshBasicMaterial({ color: rayColors().far, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
       const edge = new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry),
-        new THREE.LineBasicMaterial({ color: COLORS.far, transparent: true, opacity: 0.7 }));
+        new THREE.LineBasicMaterial({ color: rayColors().far, transparent: true, opacity: 0.7 }));
       plate.add(edge);
       group.add(line, plate);
       this.drone.add(group);
@@ -474,25 +478,26 @@ export class Drone3D {
   }
 
   _updateRays() {
+    const COLORS = rayColors();
     for (const [key, ray] of Object.entries(this.rays)) {
       const d = this.target.ranges[key];
       const valid = d !== null && d !== undefined && this.target.connected;
       const len = valid ? Math.min(d * 100, MAX_RANGE_CM) : MAX_RANGE_CM;
       const atBorder = !!(this.target.border && this.target.border[key]);
-      const color = !valid ? 0x5c6068 : atBorder ? COLORS.border : key === 'down' ? 0x7170ff : d < 0.4 ? COLORS.near : d < 1.0 ? COLORS.mid : COLORS.far;
+      const color = !valid ? COLORS.off : atBorder ? COLORS.border : key === 'down' ? COLORS.down : d < 0.4 ? COLORS.near : d < 1.0 ? COLORS.mid : COLORS.far;
       const end = ray.origin.clone().addScaledVector(ray.dir, len);
       const pos = ray.line.geometry.attributes.position;
       pos.setXYZ(0, ray.origin.x, ray.origin.y, ray.origin.z);
       pos.setXYZ(1, end.x, end.y, end.z);
       pos.needsUpdate = true;
-      ray.line.material.color.setHex(color);
+      ray.line.material.color.set(color);
       ray.line.material.opacity = valid ? 0.9 : 0.12;
       ray.line.visible = this.target.connected && ray.present;
       ray.plate.visible = ray.present && valid && d * 100 <= MAX_RANGE_CM && key !== 'down';
       ray.plate.position.copy(end);
       ray.plate.lookAt(this.drone.localToWorld(ray.origin.clone()));
-      ray.plate.material.color.setHex(color);
-      ray.edge.material.color.setHex(color);
+      ray.plate.material.color.set(color);
+      ray.edge.material.color.set(color);
     }
   }
 

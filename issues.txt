@@ -21,3 +21,11 @@ Bestand: README.md, nieuwe_laptop.sh, laptop_bijwerken.sh
 #006 | Geen LICENSE-bestand | Status: open
 Omschrijving: Er staat geen LICENSE of NOTICE in het project; de licentie van het originele project en van web/vendor (three.js) is niet vastgelegd.
 Bestand: (root), web/vendor/three.module.js
+
+#007 | Officieel Saxion-logobestand toevoegen in de topbalk | Status: open
+Omschrijving: De plek voor het logo (.logo-slot, met vrije ruimte rondom) staat klaar maar is leeg. Zet het officiële bestand in assets/shared/logos/saxion/, laat het tonen in de plek en zorg dat de server die map levert (gui/server.py serveert nu alleen /web/ en /data/).
+Bestand: web/index.html, web/admin.html, web/theme.css, gui/server.py, assets/shared/logos/saxion/
+
+#008 | Kleuren voor de assen X/Y/Z bepalen | Status: open
+Omschrijving: De gids legt de kleuren van X, Y en Z niet vast. De huidige rood/groen/blauw (AXIS_COLORS) botst met de rollen stop en veilig; kies kleuren zodra een scherm ze toont en leg ze vast in theme.css.
+Bestand: web/charts.js (regel 4), web/theme.css

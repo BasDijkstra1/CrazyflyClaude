@@ -262,7 +262,7 @@ function drawSim() {
   const [rx, ry] = P(0, room[1]); g.strokeRect(rx, ry, room[0] * scale, room[1] * scale);
   if (!s) return;
   // obstakels
-  g.fillStyle = 'rgba(242, 153, 74, 0.35)'; g.strokeStyle = '#f2994a'; g.lineWidth = 1.5;
+  g.fillStyle = cssVar('--b-a35', 'rgba(242, 153, 74, 0.35)'); g.strokeStyle = cssVar('--b', '#f2994a'); g.lineWidth = 1.5;
   for (const [x0, y0, x1, y1] of s.boxes) {
     const [a, b] = P(x0, y1); g.fillRect(a, b, (x1 - x0) * scale, (y1 - y0) * scale); g.strokeRect(a, b, (x1 - x0) * scale, (y1 - y0) * scale);
   }
@@ -283,15 +283,15 @@ function drawSim() {
     const d = s.ranges[k];
     if (d === null || d === undefined) continue;
     const a = (s.yaw + off) * Math.PI / 180;
-    g.strokeStyle = d < 0.4 ? '#eb5757' : d < 1 ? '#f2c94c' : '#4cb782';
+    g.strokeStyle = d < 0.4 ? cssVar('--err', '#eb5757') : d < 1 ? cssVar('--warn', '#f2c94c') : cssVar('--ok', '#4cb782');
     g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + Math.cos(a) * d * scale, dy - Math.sin(a) * d * scale); g.stroke();
   }
   g.setLineDash([]);
   // drone met neus
   const a = s.yaw * Math.PI / 180, r = Math.max(6, 0.08 * scale);
-  g.fillStyle = s.crashed ? '#eb5757' : s.motors ? cssVar('--accent', '#5e6ad2') : muted;
+  g.fillStyle = s.crashed ? cssVar('--err', '#eb5757') : s.motors ? cssVar('--accent', '#5e6ad2') : muted;
   g.beginPath(); g.arc(dx, dy, r, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 2;
+  g.strokeStyle = cssVar('--on-accent', '#fff'); g.lineWidth = 2;
   g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + Math.cos(a) * r * 1.6, dy - Math.sin(a) * r * 1.6); g.stroke();
   $('sc-sim-info').textContent = (s.crashed ? 'BOTSING · ' : '') +
     `x ${s.x.toFixed(2)} m · y ${s.y.toFixed(2)} m · hoogte ${s.z.toFixed(2)} m` + (s.armed ? ' · gearmd' : '');

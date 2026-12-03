@@ -45,7 +45,7 @@ export class Spark {
     ctx.strokeStyle = themeColor('--chart-line', 'rgba(255,255,255,0.08)');
     ctx.beginPath(); ctx.moveTo(0, mid + 0.5); ctx.lineTo(w, mid + 0.5); ctx.stroke();
     ctx.fillStyle = themeColor('--faint', '#5c6068');
-    ctx.font = '9.5px ui-monospace, monospace';
+    ctx.font = `${themeColor('--cv-fs-1', '9.5px')} ${themeColor('--canvas-mono', 'ui-monospace, monospace')}`;
     ctx.fillText(`±${peak < 10 ? peak.toFixed(1) : peak.toFixed(0)}`, 5, 11);
 
     this.data.forEach((s, i) => {
