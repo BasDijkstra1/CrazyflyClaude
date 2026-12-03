@@ -1,0 +1,23 @@
+#001 | Buzz (AI-assistent) ontbreekt | Status: open
+Omschrijving: De README meldt dat Buzz er tijdelijk niet in zit en later wordt toegevoegd. De code (gui/buzz.py, api-routes, web/buzz-*.js) en tools/buzz_installeren.sh verwijzen er wel naar, maar het onderdeel zelf staat niet in external/.
+Bestand: README.md (kopje "Buzz, de AI-assistent"), gui/buzz.py, tools/buzz_installeren.sh
+
+#002 | Vaste drone per laptop ontbreekt | Status: open
+Omschrijving: Een laptop kan nog geen vaste drone krijgen; README en code noemen dit als later te maken.
+Bestand: config.py (regel 26), README.md (kopje "Drone zoeken en verbinden")
+
+#003 | Nog niet getest met echte drones | Status: open
+Omschrijving: README zegt dat alles in simulatie is getest; de eerste echte vlucht moet nog met één drone en 30 s vliegtijd.
+Bestand: README.md (kopje "Grenzen"/vlieginstructies)
+
+#004 | Richting van de neus in het 3D-model niet gecontroleerd | Status: open
+Omschrijving: README zegt dat PITCH_SIGN op -1 moet als de neus de verkeerde kant op kantelt; dit is nog niet met een echte drone gecontroleerd.
+Bestand: web/drone3d.js (regel 10), README.md
+
+#005 | Installatie en updates wijzen naar de originele repository | Status: open
+Omschrijving: nieuwe_laptop.sh, laptop_bijwerken.sh en README gebruiken de URL van het originele project (github.com/BasDijkstra1/CrazyflieDroneCoding) en de mapnaam crazyflie_mapping; voor het nieuwe project moeten die worden aangepast. README bevat ook de placeholder <adres-van-de-repository>.
+Bestand: README.md, nieuwe_laptop.sh, laptop_bijwerken.sh
+
+#006 | Geen LICENSE-bestand | Status: open
+Omschrijving: Er staat geen LICENSE of NOTICE in het project; de licentie van het originele project en van web/vendor (three.js) is niet vastgelegd.
+Bestand: (root), web/vendor/three.module.js
