@@ -22,6 +22,8 @@ EVENTS = {
 
 # Alleen stappen die op deze gebeurtenissen wachten mogen vanzelf doorgaan (radio gevonden, drone verbonden, telemetrie ontvangen).
 VEILIG_DOORGAAN = ("usb_detected", "assigned_drone_connected", "telemetry_received")
+# Stappen met deze gebeurtenissen zijn in de simulatie niet te meten (kantelen, controller): daar mag een knop "simulatie" blijven.
+SIM_HANDMATIG = ("telemetry_changed", "controller_input")
 KINDS = ("uitleg", "automatisch", "checklist", "veiligheid")
 HANDMATIG = ("checklist", "veiligheid")          # altijd met de hand, nooit automatisch
 METERS = ("radio_count", "status", "vbat", "link", "roll", "pitch", "yaw", "decks", "telemetry_age")

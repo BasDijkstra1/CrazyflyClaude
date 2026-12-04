@@ -6,5 +6,4 @@ Build 0.2: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijzigde JS-bestanden zonder fouten). Opdracht: python -m compileall -q -x "external|vendor" .
 0.3.1 - README bijgewerkt (naam, versie, starten, thema's, bronvermelding).
 0.4 - Installatie en update wijzen naar CrazyflyClaude; naam "Crazyfly Coding" (map ~/CrazyflyCoding, service crazyfly-coding); nieuwe_laptop.sh stapt veilig over van de oude installatie (back-up, bevestiging, --droogloop, --ja).
-0.5 - Tabblad "Les": interactieve cursus (cursus/, tools/maak_cursus.py, tools/check_lessen.py), voortgang in data/lessen_voortgang.json, radio_count in de status.
-0.5.0 (aanvulling) - Cursus: stappen op radio gevonden, drone verbonden of telemetrie ontvangen gaan veilig vanzelf door; check_lessen weigert dit bij veiligheid/checklist; label "prototype" bij Les.
+0.5.0 - Interactieve lessen in een zijpaneel (knop "Les" in de bovenbalk): automatische stappen vanuit echte gebeurtenissen, checklist met handmatige controle, voortgang lokaal opgeslagen (data/lessen_voortgang.json) en weg bij de Admin-reset.

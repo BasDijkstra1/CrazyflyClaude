@@ -1,6 +1,6 @@
-// Tabblad "Les": interactieve cursus uit cursus/<les>/les.json (zie gui/cursus.py, tools/maak_cursus.py).
+// Zijpaneel "Les": interactieve cursus uit cursus/<les>/les.json (zie gui/cursus.py, tools/maak_cursus.py).
 // Een les start nooit motoren of een vlucht: dit scherm meet en toont alleen. Alle tekst gaat via textContent.
-const root = document.getElementById('view-les');
+const root = document.getElementById('les-panel');
 const MOVE_DEG = 5, HOLD_MS = 4000, DROP_MS = 1500, LIVE = ['connected', 'flying', 'mission', 'testing'];
 
 let data = { lessen: [], events: {}, stable_s: 2, auto_next_s: 10 };
@@ -12,7 +12,8 @@ let msg = '';              // korte melding onder de knoppen
 const since = {}, lastTrue = {}, hist = [];
 let dropSince = {}, doneAt = 0, stay = false, saveFail = false;
 const ticked = {};
-const manual = new Set(); // met de hand afgevinkte stappen: die vervallen niet als de meting ontbreekt         // vinkjes van een checklist (alleen in dit scherm)
+// vinkjes van een checklist (alleen in dit scherm)
+const manual = new Set(); // in de simulatie met de hand afgevinkte stappen: die vervallen niet als de meting ontbreekt
 
 // ---------------------------------------------------------------- hulp
 
@@ -140,13 +141,14 @@ async function save(l, s, st) {
   const m = mode();
   const mine = (progress[m][l.lesson_id] = progress[m][l.lesson_id] || {});
   if (st) mine[s.id] = st; else delete mine[s.id];
+  patch();                                              // meteen tonen; alleen de betreffende elementen
   try {
     const r = await fetch('/api/cursus/voortgang', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: m, lesson: l.lesson_id, step: s.id, status: st }) });
     const j = await r.json();
     saveFail = !j.ok;
   } catch (e) { saveFail = true; }
-  draw();
+  patch();
 }
 
 function done(l, s) { stay = false; doneAt = performance.now(); return save(l, s, 'gedaan'); }
@@ -157,7 +159,7 @@ function go(n) {
   const target = l.steps[n];
   if (n < si && target.kind !== 'uitleg' && status(l, target)) save(l, target, null);   // terug = opnieuw doen
   stay = n < si; si = n; doneAt = status(l, target) ? performance.now() : 0; msg = '';
-  draw();
+  buildCard();
 }
 
 function firstBlocked(l) {
@@ -184,28 +186,38 @@ function tick() {
   if (s && s.event && !handmatig(s) && !status(l, s) && since[mode() + s.event] && now - since[mode() + s.event] >= data.stable_s * 1000) done(l, s);
   if (s && s.veilig_doorgaan && status(l, s) === 'gedaan' && !stay && doneAt && now - doneAt >= data.auto_next_s * 1000
       && si < l.steps.length - 1 && holds(s.event)) go(si + 1);
-  updateMeter();
+  patch();
 }
 
 // ---------------------------------------------------------------- tekenen
+// De opbouw (buildSide, buildCard) gebeurt alleen bij een andere les of stap. Elke statusupdate gaat via patch():
+// die past alleen tekst, klassen en vinkjes aan, zodat scrollpositie en focus blijven staan.
 
-function railIcon(l, s) {
-  const st = status(l, s);
-  return st === 'gedaan' ? '✓' : st === 'overgeslagen' ? '↷' : s.kind === 'uitleg' ? '·' : '○';
+const R = { rail: [], rows: [], card: null };
+let view = 'list';         // 'list' of 'les'
+const WACHT = { usb_detected: 'Crazyradio', assigned_drone_connected: 'je drone', telemetry_received: 'telemetry', telemetry_changed: 'beweging',
+                battery_read: 'accumeting', flow_deck_detected: 'Flow deck', link_quality: 'link quality', controller_input: 'controller' };
+
+const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+const setHidden = (el, hide) => { if (el && el.classList.contains('hidden') !== hide) el.classList.toggle('hidden', hide); };
+const setDisabled = (el, d) => { if (el && el.disabled !== d) el.disabled = d; };
+
+function buildSide() {
+  const l = lesson();
+  R.rail = [];
+  const rail = h('div', { class: 'cur-rail', role: 'list' }, l.steps.map((s, i) => {
+    const b = h('button', { class: 'cur-dot', title: s.titel, 'aria-label': s.titel, onclick: () => go(i) });
+    R.rail.push(b);
+    return b;
+  }));
+  R.side.replaceChildren(rail);
 }
 
-function updateMeter() {
-  const box = root.querySelector('.cur-meter');
-  const s = stepOf(lesson(), si);
-  if (!box || !s) return;
-  box.replaceChildren(...s.meter.map(k => h('span', { class: 'cur-m' }, h('span', { class: 'muted' }, LABELS[k] + ': '), meterValue(k))));
-}
-
-function stepCard(l, s) {
-  const st = status(l, s);
+function buildCard() {
+  const l = lesson(), s = stepOf(l, si);
   const card = h('section', { class: 'cur-card' });
-  const kindText = { uitleg: 'Uitleg', automatisch: 'Wordt vanzelf herkend', checklist: 'Checklist', veiligheid: 'Veiligheid: altijd zelf bevestigen' }[s.kind];
-  card.append(h('div', { class: 'cur-kind muted' }, kindText), h('h2', {}, s.titel));
+  const c = R.card = { s, boxes: [] };
+  card.append(h('h2', {}, s.titel));
   for (const m of s.media) {
     const url = mediaUrl(l.lesson_id, m.src);
     card.append(m.type === 'video'
@@ -215,61 +227,153 @@ function stepCard(l, s) {
   if (s.tekst) card.append(markdown(s.tekst));
   if (s.kind === 'checklist') {
     const key = l.lesson_id + '/' + s.id;
-    const boxes = (ticked[key] = ticked[key] || s.items.map(() => !!st));
-    card.append(h('ul', { class: 'cur-checks' }, s.items.map((it, i) => h('li', {}, h('label', {},
-      h('input', { type: 'checkbox', checked: boxes[i], disabled: !!st, onchange: e => { boxes[i] = e.target.checked; draw(); } }), ' ', it)))));
+    const boxes = (ticked[key] = ticked[key] || s.items.map(() => false));
+    card.append(h('ul', { class: 'cur-checks' }, s.items.map((it, i) => {
+      const inp = h('input', { type: 'checkbox', onchange: e => { boxes[i] = e.target.checked; patch(); } });
+      c.boxes.push(inp);
+      return h('li', {}, h('label', {}, inp, ' ', it));
+    })));
+    c.tick = boxes;
   }
   if (s.hints.length) card.append(h('details', { class: 'cur-hints' }, h('summary', {}, 'Hint'), s.hints.map(x => h('p', {}, x))));
-  if (s.meter.length) card.append(h('div', { class: 'cur-meter' }));
-  const bar = h('div', { class: 'cur-bar' });
-  const stateText = st === 'gedaan' ? '✓ Gedaan' : st === 'overgeslagen' ? '↷ Overgeslagen' : s.kind === 'uitleg' ? '' : '○ Nog niet gedaan';
-  bar.append(h('span', { class: 'cur-state' + (st === 'gedaan' ? ' ok' : '') }, stateText));
-  if (!st && s.kind === 'automatisch') bar.append(h('span', { class: 'muted' }, s.event ? `Wacht op: ${s.event.replace(/_/g, ' ')}` : ''));
-  if (!st && s.kind === 'checklist') {
-    const all = (ticked[l.lesson_id + '/' + s.id] || []).every(Boolean);
-    bar.append(h('button', { class: 'btn btn-primary btn-sm', disabled: !all, onclick: () => done(l, s) }, 'Alles gecontroleerd'));
-  }
-  if (!st && s.kind === 'veiligheid') bar.append(h('button', { class: 'btn btn-primary btn-sm', onclick: () => done(l, s) }, 'Ik heb dit zelf gecontroleerd'));
-  if (!st && s.kind === 'automatisch') {
-    bar.append(h('button', { class: 'btn btn-sm', onclick: () => { manual.add(l.lesson_id + '/' + s.id); done(l, s); } }, 'Zelf afvinken'));
-    bar.append(h('button', { class: 'btn btn-ghost btn-sm', onclick: () => save(l, s, 'overgeslagen') }, 'Overslaan'));
-  }
-  if (s.veilig_doorgaan && st === 'gedaan' && !stay && si < l.steps.length - 1) {
-    bar.append(h('span', { class: 'cur-auto' }, 'Gaat automatisch door'),
-      h('button', { class: 'btn btn-sm', onclick: () => go(si + 1) }, 'Nu door'),
-      h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { stay = true; draw(); } }, 'Blijf hier'));
-  }
-  card.append(bar);
-  const nav = h('div', { class: 'cur-bar' },
-    h('button', { class: 'btn btn-ghost btn-sm', disabled: si === 0, onclick: () => go(si - 1) }, '← Vorige'),
-    h('button', { class: 'btn btn-sm', disabled: si >= l.steps.length - 1 || !settled(l, s), onclick: () => go(si + 1) }, 'Volgende →'));
-  if (!settled(l, s) && si < l.steps.length - 1) nav.append(h('span', { class: 'muted' }, 'Rond deze stap eerst af.'));
-  card.append(nav);
-  if (msg) card.append(h('p', { class: 'cur-msg' }, msg));
-  if (saveFail) card.append(h('p', { class: 'cur-msg' }, 'Voortgang kon niet worden opgeslagen.'));
-  return card;
+  if (s.meter.length) { c.meter = h('div', { class: 'cur-meter' }, s.meter.map(k => {
+    const v = h('span', {}); const w = h('span', { class: 'cur-m' }, h('span', { class: 'muted' }, LABELS[k] + ': '), v); (c.vals = c.vals || {})[k] = v; return w; })); card.append(c.meter); }
+  c.state = h('div', { class: 'cur-state' });
+  c.bOk = h('button', { class: 'btn btn-primary btn-sm hidden', onclick: () => done(l, s) }, s.kind === 'checklist' ? 'Alles gecontroleerd' : 'Ik heb dit zelf gecontroleerd');
+  c.bSim = h('button', { class: 'btn btn-sm hidden', onclick: () => { manual.add(l.lesson_id + '/' + s.id); done(l, s); } }, 'Simulatie: zelf afvinken');
+  c.auto = h('span', { class: 'cur-auto hidden' }, 'Gaat automatisch door');
+  c.bNow = h('button', { class: 'btn btn-sm hidden', onclick: () => go(si + 1) }, 'Nu door');
+  c.bStay = h('button', { class: 'btn btn-ghost btn-sm hidden', onclick: () => { stay = true; patch(); } }, 'Blijf hier');
+  c.bPrev = h('button', { class: 'btn btn-ghost btn-sm', onclick: () => go(si - 1) }, '← Vorige');
+  c.bNext = h('button', { class: 'btn btn-sm', onclick: () => go(si + 1) }, 'Volgende →');
+  c.hint = h('span', { class: 'muted hidden' }, 'Rond deze stap eerst af.');
+  c.msg = h('p', { class: 'cur-msg' });
+  card.append(c.state, h('div', { class: 'cur-bar' }, c.bOk, c.bSim, c.auto, c.bNow, c.bStay),
+              h('div', { class: 'cur-bar' }, c.bPrev, c.bNext, c.hint), c.msg);
+  R.main.replaceChildren(card);
+  R.main.scrollTop = 0;
+  patch();
 }
 
-function draw() {
+function patch() {
   if (!root) return;
+  patchList();
+  if (!R.card || view !== 'les') return;
+  const l = lesson(), c = R.card, s = c.s;
+  const st = status(l, s);
+  const first = firstBlocked(l);
+  l.steps.forEach((x, i) => {
+    const b = R.rail[i], xs = status(l, x);
+    const cls = 'cur-dot' + (i === si ? ' current' : '') + (xs === 'gedaan' ? ' done' : xs === 'overgeslagen' ? ' skipped' : '');
+    if (b.className !== cls) b.className = cls;
+    setText(b, xs === 'gedaan' ? '✓' : '');
+    setDisabled(b, i > first);
+  });
+  setText(R.badge, sim === null ? '' : (sim ? 'Simulatie' : 'Echte drone') + ', voortgang apart');
+  if (s.kind === 'checklist') c.boxes.forEach((b, i) => { const v = !!st || c.tick[i]; if (b.checked !== v) b.checked = v; setDisabled(b, !!st); });
+  let t;
+  if (st === 'gedaan') t = s.kind === 'automatisch' ? 'Gevonden' : 'Gedaan';
+  else if (st === 'overgeslagen') t = 'Overgeslagen';
+  else if (s.kind === 'automatisch') t = 'Wacht op ' + (WACHT[s.event] || 'meting');
+  else if (s.kind === 'uitleg') t = '';
+  else t = 'Zelf bevestigen';
+  setText(c.state, t);
+  const all = s.kind === 'checklist' && c.tick.every(Boolean);
+  setHidden(c.bOk, !(!st && (s.kind === 'checklist' || s.kind === 'veiligheid')));
+  setDisabled(c.bOk, s.kind === 'checklist' && !all);
+  // Gemeten stappen gaan alleen door als de meting klopt. Enige uitzondering: wat de simulatie niet kan meten.
+  setHidden(c.bSim, !(!st && sim === true && s.kind === 'automatisch' && (data.sim_handmatig || []).includes(s.event)));
+  const auto = !!(s.veilig_doorgaan && st === 'gedaan' && !stay && si < l.steps.length - 1);
+  setHidden(c.auto, !auto); setHidden(c.bNow, !auto); setHidden(c.bStay, !auto);
+  setDisabled(c.bPrev, si === 0);
+  setDisabled(c.bNext, si >= l.steps.length - 1 || !settled(l, s));
+  setHidden(c.hint, !(!settled(l, s) && si < l.steps.length - 1));
+  setText(c.msg, saveFail ? 'Voortgang kon niet worden opgeslagen.' : msg);
+  if (c.vals) for (const k of s.meter) setText(c.vals[k], meterValue(k));
+}
+
+const CUR_KEY = 'cf-les-cur';
+const lesNr = l => { const m = /(\d+)$/.exec(l.lesson_id); return m ? Number(m[1]) + 1 : null; };   // level-0 = Les 1 (cursusmap 01)
+
+function buildList() {
+  R.rows = [];
   if (!data.lessen.length) {
-    root.replaceChildren(h('div', { class: 'cur-empty muted' }, 'Geen lessen gevonden. Maak ze met: python tools/maak_cursus.py'));
+    R.list.replaceChildren(h('div', { class: 'cur-empty muted' }, 'Geen lessen gevonden. Maak ze met: python tools/maak_cursus.py'));
     return;
   }
-  const l = lesson();
-  const side = h('aside', { class: 'cur-side' },
-    h('div', { class: 'cur-title' }, 'Les ', h('span', { class: 'cur-proto' }, 'prototype')),
-    h('div', { class: 'cur-badge' }, sim ? 'Simulatie' : 'Echte drone', ' (voortgang apart)'),
-    h('div', { class: 'cur-lessons' }, data.lessen.map((x, i) => {
-      const n = x.steps.filter(s => status(x, s)).length;
-      return h('button', { class: 'cur-lesbtn' + (i === li ? ' active' : ''), onclick: () => { li = i; si = Math.min(firstBlocked(x), x.steps.length - 1); stay = false; doneAt = 0; msg = ''; draw(); } },
-        h('span', {}, x.titel), h('span', { class: 'muted' }, `${n}/${x.steps.length}`));
-    })),
-    h('ol', { class: 'cur-rail' }, l.steps.map((s, i) => h('li', {},
-      h('button', { class: 'cur-step' + (i === si ? ' active' : ''), disabled: i > firstBlocked(l), onclick: () => go(i) },
-        h('span', { class: 'cur-ic' }, railIcon(l, s)), ' ', s.titel)))));
-  root.replaceChildren(side, h('div', { class: 'cur-main' }, stepCard(l, l.steps[si])));
-  updateMeter();
+  R.list.replaceChildren(...data.lessen.map((l, i) => {
+    const row = { num: h('span', { class: 'cur-num' }, lesNr(l) ? `Les ${lesNr(l)}` : 'Les'), count: h('span', { class: 'cur-count muted' }), fill: h('div', { class: 'cur-fill' }) };
+    R.rows.push(row);
+    return h('button', { class: 'cur-row', onclick: () => openLes(i) }, row.num,
+      h('span', { class: 'cur-rowbody' }, h('span', { class: 'cur-rowtitle' }, l.titel), h('span', { class: 'cur-track' }, row.fill)), row.count);
+  }));
+}
+
+function patchList() {
+  data.lessen.forEach((l, i) => {
+    const r = R.rows[i]; if (!r) return;
+    const n = l.steps.filter(s => status(l, s)).length;
+    setText(r.count, `${n}/${l.steps.length}`);
+    const w = l.steps.length ? Math.round(100 * n / l.steps.length) + '%' : '0%';
+    if (r.fill.style.width !== w) r.fill.style.width = w;
+  });
+}
+
+function setView(v) {
+  view = v;
+  setHidden(R.list, v !== 'list'); setHidden(R.les, v !== 'les'); setHidden(R.back, v !== 'les');
+  try { localStorage.setItem(CUR_KEY, v === 'les' ? lesson().lesson_id : ''); } catch (e) { /* geen opslag: dan niet onthouden */ }
+}
+
+function openLes(i) {
+  li = i; const l = lesson();
+  si = Math.min(firstBlocked(l), l.steps.length - 1);
+  stay = false; doneAt = 0; msg = '';
+  buildSide(); buildCard(); setView('les'); patch();
+}
+
+function build() {
+  buildList();
+  if (!data.lessen.length) return setView('list');
+  let want = '';
+  try { want = localStorage.getItem(CUR_KEY) || ''; } catch (e) { /* standaard: de lijst */ }
+  const i = data.lessen.findIndex(l => l.lesson_id === want);
+  if (i >= 0) openLes(i); else { setView('list'); patch(); }
+}
+
+// ---------------------------------------------------------------- afbeelding groot
+
+let box = null;
+function closeZoom() {
+  if (!box) return;
+  box.remove(); box = null;
+  document.removeEventListener('keydown', zoomKey, true);
+}
+function zoomKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeZoom(); } }
+function zoom(img) {
+  let u; try { u = new URL(img.src, location.href); } catch (e) { return; }
+  if (u.origin !== location.origin || !u.pathname.startsWith('/cursus/')) return;     // alleen afbeeldingen uit de cursus
+  closeZoom();
+  box = h('div', { class: 'cur-zoom', role: 'dialog', 'aria-label': 'Afbeelding groot', onclick: e => { if (e.target === box) closeZoom(); } },
+    h('button', { class: 'btn btn-sm cur-zoom-x', 'aria-label': 'Sluiten', onclick: closeZoom }, '✕'),
+    h('img', { src: u.pathname, alt: img.alt }));
+  document.body.append(box);
+  document.addEventListener('keydown', zoomKey, true);
+}
+
+// ---------------------------------------------------------------- paneel open/dicht
+
+const OPEN_KEY = 'cf-les-open';
+function setOpen(on) {
+  root.classList.toggle('hidden', !on);
+  document.body.classList.toggle('les-open', on);
+  document.getElementById('les-open')?.setAttribute('aria-expanded', String(on));
+  try { localStorage.setItem(OPEN_KEY, on ? '1' : '0'); } catch (e) { /* geen opslag: dan niet onthouden */ }
+}
+
+async function refresh() {
+  try { progress = await (await fetch('/api/cursus/voortgang')).json(); } catch (e) { /* oude voortgang blijft */ }
+  patch();
 }
 
 // ---------------------------------------------------------------- start
@@ -279,7 +383,7 @@ function connect() {
   ws.onclose = () => { S = null; setTimeout(connect, 1500); };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    if (m.type === 'config') { const first = sim === null; sim = !!m.sim; if (first) draw(); }
+    if (m.type === 'config') { sim = !!m.sim; patch(); }
     else if (m.type === 'state') { S = m; tick(); }
   };
 }
@@ -290,12 +394,31 @@ async function load() {
     progress = await (await fetch('/api/cursus/voortgang')).json();
   } catch (e) { data = { lessen: [], events: {}, stable_s: 2, auto_next_s: 10 }; }
   if (data.lessen.length) si = Math.min(firstBlocked(data.lessen[0]), data.lessen[0].steps.length - 1);
-  draw();
+  build();
 }
 
-document.querySelector('.tabs button[data-view="les"]')?.addEventListener('click', async () => {
-  try { progress = await (await fetch('/api/cursus/voortgang')).json(); } catch (e) { /* oude voortgang blijft */ }
-  draw();
-});
-load();
-connect();
+function init() {
+  if (!root) return;
+  R.badge = h('div', { class: 'cur-badge' });
+  R.side = h('div', { class: 'cur-top' });
+  R.main = h('div', { class: 'cur-main' });
+  R.list = h('div', { class: 'cur-list' });
+  R.les = h('div', { class: 'cur-les' }, R.side, R.main);
+  R.back = h('button', { class: 'btn btn-ghost btn-sm hidden', 'aria-label': 'Terug naar de lijst met lessen', title: 'Terug naar de lessen', onclick: () => { setView('list'); patch(); } }, '←');
+  root.replaceChildren(
+    h('div', { class: 'cur-head' }, R.back, h('span', { class: 'cur-title' }, 'Les'), R.badge,
+      h('button', { class: 'btn btn-ghost btn-sm', 'aria-label': 'Sluit het lespaneel', onclick: () => setOpen(false) }, '✕')),
+    R.list, R.les);
+  R.main.addEventListener('click', e => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('cur-media')) zoom(e.target); });
+  document.getElementById('les-open')?.addEventListener('click', () => {
+    const on = root.classList.contains('hidden');
+    setOpen(on);
+    if (on) refresh();
+  });
+  let was = false;
+  try { was = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* standaard dicht */ }
+  setOpen(was);                                   // alleen wat de gebruiker zelf koos; nooit door een gebeurtenis
+  load();
+  connect();
+}
+init();

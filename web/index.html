@@ -27,7 +27,6 @@
       <span>Crazyfly</span><span class="muted">Coding</span>
     </div>
     <nav class="tabs" aria-label="Weergave">
-      <button data-view="les">Les</button>
       <button data-view="panel" class="active">Panel</button>
       <button data-view="scripts">Scripts</button>
     </nav>
@@ -37,6 +36,7 @@
       <span id="sim-badge" class="badge hidden">Simulatie</span>
     </div>
     <button id="buzz-chat-open" class="btn btn-ghost hidden" title="Chat met Buzz, de AI-assistent">Chat met Buzz</button>
+    <button id="les-open" class="btn btn-ghost" aria-expanded="false" title="Les openen of sluiten">Les</button>
     <button id="manual-open" class="btn btn-ghost btn-manual" title="Handleiding in een zijpaneel">Handleiding</button>
     <button id="fs-toggle" class="btn btn-ghost icon-btn" title="Volledig scherm aan of uit (F11)" aria-label="Volledig scherm">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -48,7 +48,7 @@
     <button id="emergency" class="btn btn-stop" title="Alle motoren direct uit en ontarmen. De drones vallen naar beneden.">Noodstop <kbd>Space</kbd></button>
   </header>
 
-  <main class="cur hidden" id="view-les"></main>
+  <aside class="cur hidden" id="les-panel" aria-label="Les"></aside>
 
   <main class="layout" id="view-panel">
     <!-- Links: drones, missie, logboek -->

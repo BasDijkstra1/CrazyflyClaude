@@ -65,6 +65,8 @@ def check_les(folder, errors):
             err(f"{where}: {st['kind']} moet handmatig blijven")
         if st["veilig_doorgaan"] and (st["kind"] in ev.HANDMATIG or st["event"] not in ev.VEILIG_DOORGAAN):
             err(f"{where}: veilig_doorgaan mag niet bij {st['kind']} / {st['event']}")
+        if st["event"] and (st["kind"] != "automatisch" or st["items"]):
+            err(f"{where}: een stap met gebeurtenis mag geen handmatige doorgang hebben (soort {st['kind']})")
         if st["kind"] == "automatisch" and not st["event"]:
             err(f"{where}: automatisch zonder gebeurtenis")
         if st["veilig_doorgaan"] and not st["event"]:

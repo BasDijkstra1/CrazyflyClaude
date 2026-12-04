@@ -45,7 +45,7 @@ def list_cursus():
             if les:
                 lessen.append(les)
     return {"lessen": lessen, "events": {k: v["blijvend"] for k, v in ev.EVENTS.items()},
-            "stable_s": ev.STABLE_S, "auto_next_s": ev.AUTO_NEXT_S}
+            "sim_handmatig": list(ev.SIM_HANDMATIG), "stable_s": ev.STABLE_S, "auto_next_s": ev.AUTO_NEXT_S}
 
 
 def media(lesid, path):
@@ -85,6 +85,8 @@ def set_progress(mode, lesid, step_id, status):
         return "Onbekende stap"
     if status is not None and status not in ev.STATUSES:
         return "Onbekende status"
+    if status == "overgeslagen" and step.get("event"):
+        return "Een gemeten stap kun je niet overslaan"
     if status == "overgeslagen" and step.get("kind") in ev.HANDMATIG:
         return "Een veiligheidsstap of checklist kun je niet overslaan"
     data = read_progress()

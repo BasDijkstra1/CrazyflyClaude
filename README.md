@@ -161,6 +161,8 @@ Kies in de tab **Scripts** een bestand of maak er een met **Nieuw**. `Ctrl+S` sl
 - **Lessen** staan los van de code in `lessen/` (een Markdown-bestand per les, met stappen en plaatjes in
   `lessen/afbeeldingen/`). Rechts in het tabblad Scripts loopt de student er met pijltjes doorheen. Een les
   toevoegen is een bestand toevoegen: zie `lessen/README.md`.
+- **Les-paneel:** de knop **Les** in de bovenbalk opent interactieve lessen in een zijpaneel (voortgang lokaal, weg bij de Admin-reset).
+  Lessen bijwerken: vervang `lessons-source/` en draai `python tools/maak_cursus.py` (daarna `python tools/check_lessen.py`).
 - Past een student een standaard script aan, dan wordt dat een eigen kopie in `scripts/`. Met
   Terugzetten komt het standaard script terug. Eigen scripts en kopieën staan in `scripts/`.
 - `import cf_script` geeft de radio-adressen uit de instellingen: `cf_script.uri("A")`.
