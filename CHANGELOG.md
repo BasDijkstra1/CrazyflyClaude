@@ -5,3 +5,4 @@ Build 0.2: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 0.3 - Licht thema heeft dezelfde layout en vormgeving als donker; alleen de kleuren volgen de Saxion-stijlgids.
 Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijzigde JS-bestanden zonder fouten). Opdracht: python -m compileall -q -x "external|vendor" .
 0.3.1 - README bijgewerkt (naam, versie, starten, thema's, bronvermelding).
+0.4 - Installatie en update wijzen naar CrazyflyClaude; naam "Crazyfly Coding" (map ~/CrazyflyCoding, service crazyfly-coding); nieuwe_laptop.sh stapt veilig over van de oude installatie (back-up, bevestiging, --droogloop, --ja).

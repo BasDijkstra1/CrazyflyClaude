@@ -172,7 +172,7 @@ async function refresh(offline) {
   const next = r.power_off
     ? 'De laptop gaat nu uit. Dit duurt ongeveer een halve minuut.'
     : r.service
-      ? 'Uitzetten mag het paneel op deze laptop nog niet: zet de laptop zelf uit. (Eenmalig oplossen: dubbelklik op het icoon Control Panel updaten en vul het wachtwoord van de laptop in.) Het paneel herstart nu.'
+      ? 'Uitzetten mag het paneel op deze laptop nog niet: zet de laptop zelf uit. (Eenmalig oplossen: dubbelklik op het icoon Crazyfly Coding updaten en vul het wachtwoord van de laptop in.) Het paneel herstart nu.'
       : 'Het paneel is gestopt. Zet de laptop zelf uit.';
   const esc = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   document.body.innerHTML = '<div class="adm-main"><section class="card narrow"><h2>' + esc(done) + '</h2>' +

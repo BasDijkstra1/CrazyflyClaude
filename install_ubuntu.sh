@@ -55,15 +55,15 @@ PY="$APP/.venv/bin/python"
 ICONDIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 mkdir -p "$ICONDIR" "$HOME/.local/share/applications" "$HOME/.config/autostart"
 cp "$APP/deploy/crazyflie-panel.svg" "$ICONDIR/crazyflie-panel.svg"
-DESKTOP_FILE="$HOME/.local/share/applications/crazyflie-panel.desktop"
-sed -e "s|@PY@|$PY|g" -e "s|@APP@|$APP|g" "$APP/deploy/crazyflie-panel.desktop.in" > "$DESKTOP_FILE"
+DESKTOP_FILE="$HOME/.local/share/applications/crazyfly-coding.desktop"
+sed -e "s|@PY@|$PY|g" -e "s|@APP@|$APP|g" "$APP/deploy/crazyfly-coding.desktop.in" > "$DESKTOP_FILE"
 chmod +x "$DESKTOP_FILE"
-cp "$DESKTOP_FILE" "$HOME/.config/autostart/crazyflie-panel.desktop"      # opent de browser bij het inloggen
+cp "$DESKTOP_FILE" "$HOME/.config/autostart/crazyfly-coding.desktop"      # opent de browser bij het inloggen
 DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 if [ -d "$DESKTOP_DIR" ]; then
-    cp "$DESKTOP_FILE" "$DESKTOP_DIR/Crazyflie Control.desktop"
-    chmod +x "$DESKTOP_DIR/Crazyflie Control.desktop"
-    gio set "$DESKTOP_DIR/Crazyflie Control.desktop" metadata::trusted true 2>/dev/null || true
+    cp "$DESKTOP_FILE" "$DESKTOP_DIR/Crazyfly Coding.desktop"
+    chmod +x "$DESKTOP_DIR/Crazyfly Coding.desktop"
+    gio set "$DESKTOP_DIR/Crazyfly Coding.desktop" metadata::trusted true 2>/dev/null || true
 fi
 gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
@@ -76,15 +76,20 @@ if [ "$BUZZ" -eq 1 ]; then
 fi
 
 if [ "$SERVICE" -eq 1 ]; then
-    echo "==> Service installeren (crazyflie-panel): start bij het opstarten van de laptop"
-    sed -e "s|@USER@|$USER|g" -e "s|@APP@|$APP|g" "$APP/deploy/crazyflie-panel.service.in" \
-        | sudo tee /etc/systemd/system/crazyflie-panel.service >/dev/null
+    # Nooit twee panelen tegelijk op dezelfde poort: de oude service moet weg zijn (zie nieuwe_laptop.sh).
+    if systemctl is-active --quiet crazyflie-panel.service 2>/dev/null; then
+        echo "De oude service crazyflie-panel draait nog. Stap over met nieuwe_laptop.sh (zie README: Overstappen van de oude versie)." >&2
+        exit 1
+    fi
+    echo "==> Service installeren (crazyfly-coding): start bij het opstarten van de laptop"
+    sed -e "s|@USER@|$USER|g" -e "s|@APP@|$APP|g" "$APP/deploy/crazyfly-coding.service.in" \
+        | sudo tee /etc/systemd/system/crazyfly-coding.service >/dev/null
     # Starten mag voor iedereen in plugdev (het icoon gebruikt dat), stoppen alleen via de admin-pagina of met sudo.
     sudo mkdir -p /etc/polkit-1/rules.d
-    sudo cp "$APP/deploy/50-crazyflie-panel.rules" /etc/polkit-1/rules.d/50-crazyflie-panel.rules
+    sudo cp "$APP/deploy/50-crazyfly-coding.rules" /etc/polkit-1/rules.d/50-crazyfly-coding.rules
     sudo systemctl daemon-reload
-    sudo systemctl enable --now crazyflie-panel.service
-    echo "Service draait. Status: systemctl status crazyflie-panel   Logboek: journalctl -u crazyflie-panel -f"
+    sudo systemctl enable --now crazyfly-coding.service
+    echo "Service draait. Status: systemctl status crazyfly-coding   Logboek: journalctl -u crazyfly-coding -f"
 fi
 
 if [ -f "$APP/deploy/admin_preset.json" ]; then
@@ -98,5 +103,5 @@ echo "Klaar. Steek de Crazyradio in een USB-poort (haal hem er eerst uit en stee
 if [ "${NEWGROUP:-0}" = "1" ]; then
     echo "Je bent toegevoegd aan de groep plugdev: log één keer uit en weer in, anders heeft je sessie nog geen USB-toegang."
 fi
-echo "Starten: dubbelklik op het icoon \"Crazyflie Control\" (of ./start.sh --sim om zonder drones te proberen)."
+echo "Starten: dubbelklik op het icoon \"Crazyfly Coding\" (of ./start.sh --sim om zonder drones te proberen)."
 echo "Het paneel staat op http://localhost:8080"

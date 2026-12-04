@@ -8,7 +8,16 @@ set -euo pipefail
 main() {
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-REPO="${CF_REPO:-https://github.com/BasDijkstra1/CrazyflieDroneCoding.git}"     # CF_REPO: andere bron (alleen voor tests)
+# Oude installatie (het originele project)? Die werk je niet bij, daar stap je van over.
+if [ "$PWD" = "$HOME/CrazyflieDroneCoding" ] || [ -f /etc/systemd/system/crazyflie-panel.service ]; then
+    echo "Dit is de oude installatie (CrazyflieDroneCoding / service crazyflie-panel). Die wordt niet bijgewerkt." >&2
+    echo "Stap over naar Crazyfly Coding (maakt eerst een back-up, vraagt om bevestiging):" >&2
+    echo "  curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/nieuwe_laptop.sh | bash -s -- --droogloop" >&2
+    echo "Haal --droogloop weg om het echt te doen." >&2
+    exit 1
+fi
+
+REPO="${CF_REPO:-https://github.com/BasDijkstra1/CrazyflyClaude.git}"     # CF_REPO: andere bron (alleen voor tests)
 BRANCH="main"           # ./update.sh dev haalt de branch dev op
 FROM_PANEL=0            # --from-panel: aangeroepen door de adminknop; geen sudo nodig, het paneel herstart zichzelf
 for arg in "$@"; do
@@ -39,7 +48,7 @@ if ! git fetch origin "$BRANCH"; then
     echo >&2
     echo "Ophalen is mislukt. Mogelijke oorzaken:" >&2
     echo "  - geen internet op deze laptop" >&2
-    echo "  - de repository is privé: log in met je GitHub-gebruikersnaam en een token met leesrechten als wachtwoord" >&2
+    echo "  - github.com is niet bereikbaar vanaf deze laptop" >&2
     exit 1
 fi
 
@@ -91,18 +100,18 @@ if [ "$FROM_PANEL" = "1" ]; then
 fi
 
 # Rechten van het paneel (onder andere de laptop uitzetten vanuit Admin) en het update-icoon
-RULES=/etc/polkit-1/rules.d/50-crazyflie-panel.rules
-if ! sudo cmp -s deploy/50-crazyflie-panel.rules "$RULES"; then
+RULES=/etc/polkit-1/rules.d/50-crazyfly-coding.rules
+if ! sudo cmp -s deploy/50-crazyfly-coding.rules "$RULES"; then
     echo "==> Rechten van het paneel bijwerken (vraagt om sudo)"
     sudo mkdir -p /etc/polkit-1/rules.d
-    sudo cp deploy/50-crazyflie-panel.rules "$RULES"
+    sudo cp deploy/50-crazyfly-coding.rules "$RULES"
 fi
 echo "==> Update-icoon op het bureaublad ($BRANCH)"
 bash maak_update_icoon.sh "$BRANCH" >/dev/null || echo "Update-icoon maken mislukt; later: bash maak_update_icoon.sh $BRANCH"
 
-if systemctl list-unit-files crazyflie-panel.service 2>/dev/null | grep -q crazyflie-panel; then
+if systemctl list-unit-files crazyfly-coding.service 2>/dev/null | grep -q crazyfly-coding; then
     echo "==> Paneel herstarten (vraagt om sudo)"
-    sudo systemctl restart crazyflie-panel
+    sudo systemctl restart crazyfly-coding
     echo "Klaar. Versie: $(git log -1 --format='%h %s')"
 else
     echo "Klaar. Start het paneel opnieuw met het icoon. Versie: $(git log -1 --format='%h %s')"

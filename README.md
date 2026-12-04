@@ -1,4 +1,4 @@
-# Control Panel (Crazyflie) - versie 0.3.1
+# Crazyfly Coding - versie 0.4
 
 Eén centraal paneel voor de Crazyflie. In de browser (op dezelfde computer) bedien je de
 drones, breng je een kamer in kaart, schrijf je Python-scripts en stel je alles in. Met
@@ -32,13 +32,32 @@ Op een kale Ubuntu 24.04-laptop, in een terminal:
 curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/nieuwe_laptop.sh | bash
 ```
 
-Let op: `nieuwe_laptop.sh` en `laptop_bijwerken.sh` halen de code nog bij het originele project
-op (issue #005 in `issues.txt`).
+Het script haalt de repository op naar `~/CrazyflyCoding` en draait `install_ubuntu.sh --service`:
+pakketten, Python-omgeving, Crazyradio, de service `crazyfly-coding`, het icoon **Crazyfly Coding**
+en het update-icoon. Daarna één keer herstarten. De repository is publiek: inloggen is niet nodig.
+Opties (achter `bash -s --`): `--droogloop` laat alleen zien wat er zou gebeuren, `--ja` slaat de
+bevestigingsvraag over.
 
-Met `| bash -s dev` krijg je de testversie. Het script haalt de repository op naar
-`~/CrazyflieDroneCoding` en draait `install_ubuntu.sh --service`: pakketten, Python-omgeving,
-Crazyradio, de service, het icoon om te starten en het update-icoon.
-Daarna één keer herstarten. Duurt het lang, dan is het meestal het taalmodel (een paar GB).
+## Overstappen van de oude versie
+
+Staat er nog de oude software (het originele project, in `~/CrazyflieDroneCoding` met de service
+`crazyflie-panel`)? Draai dan dezelfde regel als hierboven. Het script herkent de oude installatie en doet
+dit, in deze volgorde:
+
+1. Het maakt een back-up van alles wat niet in git staat (instellingen, wachtwoord van Admin,
+   vluchtgegevens, eigen scripts en Buzz) in `~/crazyfly-backup-<datum>`. Mislukt dat, dan stopt het
+   en wordt er niets verwijderd.
+2. Het vraagt om bevestiging en stopt dan de oude service, zodat er nooit twee panelen op poort 8080
+   draaien. Daarna verwijdert het alleen de bekende oude onderdelen: de service, de polkit-regel, het
+   menu-item, de autostart, de iconen **Crazyflie Control** en **Control Panel updaten** en de map
+   `~/CrazyflieDroneCoding`.
+3. Het haalt Crazyfly Coding vers op in `~/CrazyflyCoding` en maakt de nieuwe service, het menu-item
+   en de iconen.
+4. Het zet de back-up terug en herstart het paneel.
+
+Probeer eerst met `curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/nieuwe_laptop.sh | bash -s -- --droogloop`.
+Doe dit niet tijdens een vlucht: bij het stoppen van de service landen de drones. De back-up blijft
+staan tot je hem zelf verwijdert.
 
 ## Installeren en starten op Ubuntu (22.04 of nieuwer)
 
@@ -57,9 +76,9 @@ Automatisch starten bij het opstarten van de computer (systemd):
 
 ```bash
 ./install_ubuntu.sh --service
-systemctl status crazyflie-panel          # status
-journalctl -u crazyflie-panel -f          # logboek
-sudo systemctl restart crazyflie-panel    # na het wijzigen van poort of luisteradres
+systemctl status crazyfly-coding          # status
+journalctl -u crazyfly-coding -f          # logboek
+sudo systemctl restart crazyfly-coding    # na het wijzigen van poort of luisteradres
 ```
 
 **Admin-wachtwoord:** zolang je niets instelt, geldt op elke laptop het standaardwachtwoord dat Bas heeft
@@ -79,7 +98,7 @@ zoals `"manual_url"`, gelden als standaardwaarde op elke laptop.
 
 Wat de installatie met `--service` regelt:
 - het paneel start bij het opstarten van de laptop, en de browser opent bij het inloggen;
-- een icoon **Crazyflie Control** op het bureaublad en in het programmamenu start het paneel
+- een icoon **Crazyfly Coding** op het bureaublad en in het programmamenu start het paneel
   (of opent het, als het al draait);
 - afsluiten kan alleen via **Admin → Paneel afsluiten** (de drones moeten dan op de grond staan).
   Gewone gebruikers mogen de service wel starten maar niet stoppen. Iemand met sudo-rechten
@@ -94,7 +113,7 @@ git clone https://github.com/BasDijkstra1/CrazyflyClaude.git
 cd CrazyflyClaude
 ./install_ubuntu.sh --service
 ```
-Later updaten gaat met `./update.sh` (of het icoon **Control Panel updaten**): het haalt de nieuwste
+Later updaten gaat met `./update.sh` (of het icoon **Crazyfly Coding updaten**): het haalt de nieuwste
 versie op, werkt de Python-pakketten bij, zet de rechten van het paneel goed (onder andere de laptop
 uitzetten vanuit Admin), zet het update-icoon op het bureaublad en herstart het paneel. Dat vraagt om
 sudo en mag niet tijdens een vlucht.
@@ -103,15 +122,13 @@ Een laptop waar het paneel al op staat in één keer bijwerken, zonder te weten 
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/laptop_bijwerken.sh | bash
-# testversie:
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/dev/laptop_bijwerken.sh | bash -s dev
 ```
  Per laptop blijven
 `settings.json`, `admin.json`, `data/`, `cache/` en eigen scripts (alles in `scripts/`) lokaal en
 worden niet overschreven.
 
-`deploy/admin_preset.json` (het gedeelde wachtwoord als hash) staat in `.gitignore`. Zet de repository
-op GitHub op **privé** als je het bestand toch via git wilt verspreiden, en haal dan die regel weg.
+`deploy/admin_preset.json` (het gedeelde wachtwoord als hash) staat in `.gitignore`. De repository is
+publiek: zet dit bestand dus niet in git, maar kopieer het met een USB-stick naar de andere laptops.
 
 ### Kennisbank
 

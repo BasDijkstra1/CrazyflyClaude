@@ -346,7 +346,7 @@ async def _run(*cmd, timeout=10):
 
 
 async def _can_power_off():
-    """Mag het paneel de laptop uitzetten zonder wachtwoord? (polkit-regel uit deploy/50-crazyflie-panel.rules)"""
+    """Mag het paneel de laptop uitzetten zonder wachtwoord? (polkit-regel uit deploy/50-crazyfly-coding.rules)"""
     code, out = await _run("busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
                            "org.freedesktop.login1.Manager", "CanPowerOff")
     return code == 0 and '"yes"' in out

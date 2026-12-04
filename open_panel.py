@@ -36,9 +36,9 @@ def up(url):
 
 def service_installed():
     try:
-        out = subprocess.run(["systemctl", "list-unit-files", "crazyflie-panel.service"],
+        out = subprocess.run(["systemctl", "list-unit-files", "crazyfly-coding.service"],
                              capture_output=True, text=True, timeout=5).stdout
-        return "crazyflie-panel.service" in out
+        return "crazyfly-coding.service" in out
     except Exception:
         return False
 
@@ -46,7 +46,7 @@ def service_installed():
 def notify(text):
     print(text)
     try:
-        subprocess.run(["notify-send", "Control Panel", text], timeout=5)
+        subprocess.run(["notify-send", "Crazyfly Coding", text], timeout=5)
     except Exception:
         pass
 
@@ -55,7 +55,7 @@ def main():
     url = f"http://localhost:{port()}"
     if not up(url):
         if service_installed():
-            r = subprocess.run(["systemctl", "start", "crazyflie-panel"], capture_output=True, text=True)
+            r = subprocess.run(["systemctl", "start", "crazyfly-coding"], capture_output=True, text=True)
             if r.returncode != 0:
                 notify("De service kon niet starten: " + (r.stderr.strip() or "onbekende fout"))
                 return 1
@@ -70,7 +70,7 @@ def main():
                 break
             time.sleep(0.5)
         else:
-            notify("Het paneel start niet. Kijk met: journalctl -u crazyflie-panel -n 30")
+            notify("Het paneel start niet. Kijk met: journalctl -u crazyfly-coding -n 30")
             return 1
     try:
         from gui import admin

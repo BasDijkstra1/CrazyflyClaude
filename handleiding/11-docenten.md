@@ -73,8 +73,8 @@ pushen en updaten staan ze in het tabblad Scripts.
 
 ## Bijwerken
 
-Op elke laptop: dubbelklik op het icoon **Control Panel updaten**, of draai in de map van het paneel
-`./update.sh` (of `./update.sh dev` voor de testversie). Het script haalt de nieuwste versie op, werkt
+Op elke laptop: dubbelklik op het icoon **Crazyfly Coding updaten**, of draai in de map van het paneel
+(`~/CrazyflyCoding`) `./update.sh`. Het script haalt de nieuwste versie op, werkt
 de Python-pakketten bij, geeft het paneel zijn rechten (onder andere de laptop uitzetten), zet het
 update-icoon op het bureaublad en start het paneel opnieuw. Het vraagt om het wachtwoord van de laptop.
 Het versienummer staat bij Instellingen.
@@ -83,18 +83,24 @@ Staat het icoon er nog niet, of weet je niet in welke map het paneel staat? Eén
 doet hetzelfde:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflieDroneCoding/main/laptop_bijwerken.sh | bash
+curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/laptop_bijwerken.sh | bash
 ```
 
-Voor de testversie: vervang `main` door `dev` in het adres en zet `-s dev` achter `bash`.
+Staat er nog de oude versie (het originele project) op de laptop? Dan wijst dit script naar het
+overstappen, zie hieronder.
 
 ## Nieuwe of gewiste laptop
 
 Op een kale Ubuntu 24.04-laptop zet één regel in een terminal alles klaar:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflieDroneCoding/main/nieuwe_laptop.sh | bash
+curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/nieuwe_laptop.sh | bash
 ```
+
+Staat er nog de oude versie op de laptop (map `~/CrazyflieDroneCoding`)? Dezelfde regel stapt over naar
+Crazyfly Coding: eerst een back-up van instellingen en gegevens, dan vraagt het om bevestiging, verwijdert
+het alleen de oude onderdelen, installeert de nieuwe versie in `~/CrazyflyCoding` en zet de back-up terug.
+Probeer eerst met `| bash -s -- --droogloop` om te zien wat er zou gebeuren. Niet tijdens een vlucht.
 
 Daarna de laptop één keer herstarten. Een eigen gedeeld admin-wachtwoord (`deploy/admin_preset.json`)
 zet je er met een USB-stick bij; zonder dat bestand geldt het standaardwachtwoord.

@@ -14,13 +14,14 @@ Bestand: README.md (kopje "Grenzen"/vlieginstructies)
 Omschrijving: README zegt dat PITCH_SIGN op -1 moet als de neus de verkeerde kant op kantelt; dit is nog niet met een echte drone gecontroleerd.
 Bestand: web/drone3d.js (regel 10), README.md
 
-#005 | Installatie en updates wijzen naar de originele repository | Status: open
+#005 | Installatie en updates wijzen naar de originele repository | Status: klaar
 Omschrijving: nieuwe_laptop.sh, laptop_bijwerken.sh en README gebruiken de URL van het originele project (github.com/BasDijkstra1/CrazyflieDroneCoding) en de mapnaam crazyflie_mapping; voor het nieuwe project moeten die worden aangepast. README bevat ook de placeholder <adres-van-de-repository>.
 Bestand: README.md, nieuwe_laptop.sh, laptop_bijwerken.sh
 
 #006 | Geen LICENSE-bestand | Status: open
 Omschrijving: Er staat geen LICENSE of NOTICE in het project; de licentie van het originele project en van web/vendor (three.js) is niet vastgelegd.
 Bestand: (root), web/vendor/three.module.js
+Let op: de repository is publiek terwijl het originele project geen LICENSE heeft.
 
 #007 | Officieel Saxion-logobestand toevoegen in de topbalk | Status: open
 Omschrijving: De plek voor het logo (.logo-slot, met vrije ruimte rondom) staat klaar maar is leeg. Zet het officiële bestand in assets/shared/logos/saxion/, laat het tonen in de plek en zorg dat de server die map levert (gui/server.py serveert nu alleen /web/ en /data/).
