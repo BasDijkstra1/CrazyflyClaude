@@ -84,7 +84,13 @@
    "kind": "uitleg",
    "titel": "Core Mission - Fly a Square (11 min inclusief checkpoint)",
    "tekst": "Ontwerp vier zijden, simuleer, fysieke test indien vrijgegeven.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -100,7 +106,13 @@
    "kind": "uitleg",
    "titel": "Extra Challenge - Fly a Circle",
    "tekst": "",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -114,7 +126,13 @@
    "kind": "uitleg",
    "titel": "Advanced Challenge - Fly a Figure Eight",
    "tekst": "",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],

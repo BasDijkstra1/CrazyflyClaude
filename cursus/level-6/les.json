@@ -54,7 +54,13 @@
    "kind": "uitleg",
    "titel": "Core Mission - Make a Map (8 min)",
    "tekst": "Maak of lees een kleine puntenkaart.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],

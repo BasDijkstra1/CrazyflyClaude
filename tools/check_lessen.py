@@ -22,6 +22,7 @@ LES_KEYS = {"schema_version", "lesson_id", "titel", "missie", "steps"}
 STEP_KEYS = {"id", "kind", "titel", "tekst", "media", "event", "veilig_doorgaan", "meter", "items", "hints"}
 MEDIA_KEYS = {"type", "src", "alt"}
 TEXT_BAD = re.compile(r"<\s*[a-zA-Z/!?]|javascript:|data:text|\bon[a-z]+\s*=|&#|\\u00[0-9a-f]{2}", re.I)
+PLAATS_BAD = re.compile(r"\[[^\[\]]*TOEVOEGEN", re.I)            # plaatsaanduiding uit de bron, bijvoorbeeld [AFBEELDING TOEVOEGEN: ...]
 CMD_BAD = re.compile(r"takeoff\s*\(|take_off|\.land\s*\(|MotionCommander|PositionHlCommander|start_motors|/api/|ws://", re.I)
 ID_RE = re.compile(ev.ID_RE)
 
@@ -79,6 +80,8 @@ def check_les(folder, errors):
                 err(f"{where}: tekstveld is geen tekst")
             elif TEXT_BAD.search(text):
                 err(f"{where}: uitvoerbare of HTML-achtige tekst: {TEXT_BAD.search(text).group(0)!r}")
+            elif PLAATS_BAD.search(text):
+                err(f"{where}: plaatsaanduiding staat nog in de tekst: {PLAATS_BAD.search(text).group(0)!r}")
             elif CMD_BAD.search(text):
                 err(f"{where}: tekst bevat een vlucht- of API-opdracht: {CMD_BAD.search(text).group(0)!r}")
         for md in st["media"]:

@@ -24,7 +24,13 @@
    "kind": "uitleg",
    "titel": "Stap 2 - Lees een waarde met Python (7 min)",
    "tekst": "Gebruik print en verander een voorbeeldwaarde.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -69,7 +75,13 @@
    "kind": "uitleg",
    "titel": "Core Mission - Sensor Detective (6 min)",
    "tekst": "Herken objectrichtingen via dashboard/console.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],

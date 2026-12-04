@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,9 +48,15 @@ RENAMES = (("DCC Studio", "Crazyfly Coding"), ("Mission Control", "het Panel"))
 IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 
 
+# Plaatsaanduidingen uit de bron, het hele blok tussen blokhaken, bijvoorbeeld [AFBEELDING TOEVOEGEN: ...]
+PLAATS_RE = re.compile(r"\[[^\[\]]*TOEVOEGEN[^\[\]]*\]")
+
+
 def clean(text):
     for a, b in RENAMES:
         text = text.replace(a, b)
+    text = PLAATS_RE.sub("", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
 
@@ -169,6 +176,23 @@ def from_steps_json(path, out_dir):
             "missie": "", "steps": steps}
 
 
+def koppel_plaatjes(les, lid, out_dir):
+    """Voegt de plaatjes uit tools/lesplaatjes.json (gemaakt met tools/maak_lesplaatjes.py) toe aan hun stap."""
+    pad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lesplaatjes.json")
+    if not os.path.isfile(pad):
+        return
+    for p in json.load(open(pad, encoding="utf-8"))["plaatjes"]:
+        if p["les"] != lid:
+            continue
+        st = next((s for s in les["steps"] if s["id"] == p["stap"]), None)
+        if st is None:
+            print(f"  let op: stap {p['stap']} bestaat niet in {lid}")
+        elif not os.path.isfile(os.path.join(out_dir, "media", "gen", p["naam"])):
+            print(f"  let op: plaatje {p['naam']} ontbreekt, stap {p['stap']} blijft zonder (draai tools/maak_lesplaatjes.py)")
+        else:
+            st["media"].append({"type": "image", "src": "media/gen/" + p["naam"], "alt": p["alt"][:200]})
+
+
 def main():
     jobs = []
     for name in sorted(os.listdir(SRC)):
@@ -181,8 +205,16 @@ def main():
     for path, fn in jobs:
         lid = "level-0" if fn is level0 else json.load(open(path, encoding="utf-8"))["lesson_id"]
         out_dir = os.path.join(OUT, lid)
+        gen_dir, bewaard = os.path.join(out_dir, "media", "gen"), None
+        if os.path.isdir(gen_dir):                      # plaatjes uit de eigen app (tools/maak_lesplaatjes.py) blijven bestaan
+            bewaard = tempfile.mkdtemp(prefix="cf_gen_")
+            shutil.move(gen_dir, os.path.join(bewaard, "gen"))
         shutil.rmtree(out_dir, ignore_errors=True)
         os.makedirs(out_dir)
+        if bewaard:
+            os.makedirs(os.path.join(out_dir, "media"), exist_ok=True)
+            shutil.move(os.path.join(bewaard, "gen"), gen_dir)
+            shutil.rmtree(bewaard, ignore_errors=True)
         les = fn(path, out_dir)
         les["titel"] = clean(les["titel"])
         # videos: alleen als de README ze noemt is niet nodig; kopieer wat er in assets/video staat
@@ -200,6 +232,7 @@ def main():
                 for v in LEVEL0_VIDEOS.get(st["id"], []):
                     if os.path.isfile(os.path.join(out_dir, "media", v + ".mp4")):
                         st["media"].append({"type": "video", "src": "media/" + v + ".mp4", "alt": v.replace("-", " ")})
+        koppel_plaatjes(les, lid, out_dir)
         with open(os.path.join(out_dir, "les.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(les, f, ensure_ascii=False, indent=1)
             f.write("\n")

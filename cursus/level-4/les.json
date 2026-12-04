@@ -39,7 +39,13 @@
    "kind": "uitleg",
    "titel": "Stap 3 - Herhaald meten en beslissen (10 min)",
    "tekst": "Doorloop meetreeks, wijzig één waarde.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -84,7 +90,13 @@
    "kind": "uitleg",
    "titel": "Core Mission - Don't Crash (8 min)",
    "tekst": "Test normale grens en ontbrekende data.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],

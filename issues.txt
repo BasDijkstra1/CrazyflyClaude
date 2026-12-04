@@ -34,3 +34,20 @@ Bestand: web/charts.js (regel 4), web/theme.css
 #009 | Cursus: gebeurtenisnamen met * en opmerkingen te valideren door docent | Status: open
 Omschrijving: Tabblad Les (0.5) gebruikt voorgestelde gebeurtenisnamen (gui/lesson_events.py) en drempels (2 s stabiel, 10 s doorgaan); de docent moet ze bevestigen. lessons-source/ en cursus/ staan in .gitignore tot de docent toestemming geeft.
 Bestand: gui/lesson_events.py, gui/cursus.py, web/cursus.js, tools/maak_cursus.py
+
+#010 | Plaatsaanduidingen zoals [AFBEELDING TOEVOEGEN: ...] zichtbaar in de lessen | Status: klaar (0.6.3)
+Omschrijving: De bron van de docent bevat plaatsaanduidingen die in het Les-paneel zichtbaar waren. maak_cursus.py filtert ze nu weg en check_lessen.py faalt als er een overblijft.
+Bestand: tools/maak_cursus.py, tools/check_lessen.py
+
+#011 | Losse --- onder "Controleer:" wordt niet als lijn getoond | Status: open
+Omschrijving: In de lestekst (Markdown) staat soms een losse regel --- onder "Controleer:"; het Les-paneel toont die niet als horizontale lijn.
+Bestand: web/cursus.js (markdown), cursus/*/les.json
+
+#012 | test_browser.py en tools/maak_handleiding_plaatjes.py gebruiken de oude lesknoppen | Status: open
+Omschrijving: Ze zoeken .les-card, #les-prev, #les-count en #les-list, die sinds 0.5.2 uit het tabblad Scripts zijn. Vervang door een test van het Les-paneel.
+Bestand: test_browser.py, tools/maak_handleiding_plaatjes.py
+
+#013 | In Scripts staat nog de tekst "De lessen staan in lessen/" | Status: open
+Omschrijving: Een tekst in het tabblad Scripts verwijst nog naar de oude lessenfunctie.
+Bestand: web/index.html, web/scripts.js
+

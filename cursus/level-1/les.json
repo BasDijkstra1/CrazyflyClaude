@@ -70,7 +70,13 @@
    "kind": "automatisch",
    "titel": "Sluit je controller en Crazyradio aan",
    "tekst": "Steek de Crazyradio 2.0 in een USB-poort van de laptop. Sluit de USB-kabel van de controller aan op de controller en de laptop. Je hoeft geen Bluetooth te koppelen.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-drones-leeg.png",
+     "alt": "Het Panel: de lijst met drones links, zoals die er bij een nieuwe verbinding uitziet (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": "usb_detected",
    "veilig_doorgaan": true,
    "meter": [
@@ -114,7 +120,13 @@
    "kind": "uitleg",
    "titel": "Oefen roll, pitch, yaw en thrust",
    "tekst": "Probeer de sticks van de controller. Kijk naar de virtuele Crazyflie: kantelen bij roll en pitch, draaien bij yaw en een beetje omhoog of omlaag bij de hoogte-input. De drone vliegt hier niet weg.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -128,7 +140,13 @@
    "kind": "uitleg",
    "titel": "Wat is Hover mode?",
    "tekst": "Zonder positieondersteuning moet je zelf steeds corrigeren. In Hover mode probeert de Crazyflie zijn hoogte en horizontale positie te behouden. Als je een bewegingsstick loslaat, probeert hij af te remmen en ongeveer op zijn plek te blijven.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -170,7 +188,13 @@
    "kind": "uitleg",
    "titel": "Eerst voorspellen",
    "tekst": "De drone staat met de blauwe LEDs naar jou toe en de antenne van je af. Denk eerst na over wat de drone doet voordat je echt gaat vliegen. Beantwoord de korte vragen; bij een fout krijg je uitleg en mag je het opnieuw proberen.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -217,7 +241,13 @@
    "kind": "automatisch",
    "titel": "Verbind je eigen Crazyflie",
    "tekst": "Zet je drone aan en wacht tot de opstart klaar is. In het Panel zie je welke drones online of beschikbaar zijn. Zoek jouw setnummer en verbind alleen die drone. Studio kan uiteindelijk meerdere drones beheren, maar voor deze les gebruik je er precies één.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-drones-verbonden.png",
+     "alt": "Het Panel: de kaart van een drone in de lijst met drones (simulatie)"
+    }
+   ],
    "event": "assigned_drone_connected",
    "veilig_doorgaan": true,
    "meter": [
@@ -269,7 +299,13 @@
    "kind": "veiligheid",
    "titel": "Je eerste take-off",
    "tekst": "Kijk naar de drone. Druk op de in Studio aangegeven take-offknop (beoogd A). De Crazyflie stijgt gecontroleerd op naar de ingestelde oefenhoogte, voorlopig ongeveer 40 cm. Houd de sticks neutraal. Blijf op je observatieplek.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -283,7 +319,13 @@
    "kind": "veiligheid",
    "titel": "Hoveren",
    "tekst": "Laat de sticks los en kijk of de drone ongeveer op zijn plek blijft. Een kleine afwijking is normaal. Vliegt hij uit zichzelf weg of wordt hij instabiel? Land of stop volgens de noodprocedure. Start pas opnieuw als de motoren uit zijn: schakel de drone uit en aan of koppel de accu los en weer aan. Controleer vloer, licht en verbinding opnieuw. Na twee mislukte pogingen: stop en vraag de docent of Buzz om hulp.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -297,7 +339,13 @@
    "kind": "veiligheid",
    "titel": "Vooruit en achteruit",
    "tekst": "Duw de vooruitstick rustig naar voren. De Crazyflie beweegt met de neus vooruit. Laat los en wacht tot hij ongeveer stilhangt. Trek dezelfde stick voorzichtig naar achteren om terug te bewegen. Houd de drone in de afgesproken zone.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -311,7 +359,13 @@
    "kind": "veiligheid",
    "titel": "Links en rechts",
    "tekst": "Beweeg de zijwaartse stick rustig naar links. De drone schuift naar links zonder zijn neus te draaien. Laat los, laat hem stabiliseren en beweeg daarna voorzichtig naar rechts.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -325,7 +379,13 @@
    "kind": "veiligheid",
    "titel": "Draaien met yaw",
    "tekst": "Beweeg de yaw-stick rustig naar links en daarna naar rechts. De drone draait om zijn verticale as. Laat los na een kleine draai. Kijk waar de neus nu heen wijst.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -339,7 +399,13 @@
    "kind": "veiligheid",
    "titel": "Hoogte aanpassen",
    "tekst": "Beweeg de hoogtestick voorzichtig omhoog en daarna omlaag. De drone stijgt of daalt binnen de afgesproken hoogtezone. Laat de stick los om de hoogte ongeveer vast te houden. Blijf niet vlak boven de vloer hangen. Bekijk de gemeten hoogte in Studio.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -353,7 +419,13 @@
    "kind": "veiligheid",
    "titel": "Land je drone",
    "tekst": "Je hebt je eerste vlucht gemaakt! Druk op de aangegeven landingsknop (beoogd B). De Crazyflie landt gecontroleerd. Wacht tot de motoren uit zijn en Studio bevestigt dat de vlucht is beëindigd. Loop pas daarna naar de drone.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/paneel-besturing.png",
+     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],

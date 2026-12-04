@@ -69,7 +69,13 @@
    "kind": "uitleg",
    "titel": "Core Mission - A to B (10 min)",
    "tekst": "Pas regel aan, bereik B in sim en test afbreken.",
-   "media": [],
+   "media": [
+    {
+     "type": "image",
+     "src": "media/gen/scripts-editor.png",
+     "alt": "Scripts: de editor met een voorbeeldscript"
+    }
+   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
