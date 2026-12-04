@@ -26,7 +26,7 @@ De stijl staat beschreven in [docs/Visual Style Guide.md](docs/Visual%20Style%20
 
 ## Lessen
 
-Lessen (`cursus/`) staan in de repository en komen mee met bijwerken. Een nieuwe lesversie: vervang `lessons-source/`, draai `python tools/maak_cursus.py` en push.
+Lessen (`cursus/`) staan in de repository en komen mee met bijwerken. Een nieuwe lesversie: vervang `lessons-source/`, draai `python tools/maak_cursus.py` en push. Eigen hints per stap voeg je toe in `tools/eigen_hints.json`; draai daarna `python tools/maak_cursus.py`.
 
 ## Nieuwe laptop in één keer
 

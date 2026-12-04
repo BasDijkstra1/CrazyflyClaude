@@ -14,10 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waar staat de drone zelf?",
-    "In welke richting wijst de neus?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "list",
@@ -29,10 +27,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Hoeveel getallen heeft één punt?",
-    "Wat doet append met de lijst?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "drift",
@@ -44,10 +40,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Vergelijk de groene punten met de gestippelde wand.",
-    "Verander één instelling tegelijk."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "map",
@@ -65,10 +59,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke positie en afstand horen bij dit punt?",
-    "Waar zie je gaten of verschuiving?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "patterns",
@@ -80,9 +72,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke delen van de ruimte worden niet gemeten?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "home",
@@ -94,9 +85,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Is de geschatte startpositie nog betrouwbaar?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }

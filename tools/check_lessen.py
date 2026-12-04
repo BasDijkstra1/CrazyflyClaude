@@ -19,7 +19,7 @@ from gui import lesson_events as ev  # noqa: E402
 
 CURSUS = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "cursus")   # optioneel: een andere map
 LES_KEYS = {"schema_version", "lesson_id", "titel", "missie", "steps"}
-STEP_KEYS = {"id", "kind", "titel", "tekst", "media", "event", "veilig_doorgaan", "meter", "items", "hints"}
+STEP_KEYS = {"id", "kind", "titel", "tekst", "media", "event", "veilig_doorgaan", "meter", "items", "hints", "buzz_hints"}
 MEDIA_KEYS = {"type", "src", "alt"}
 TEXT_BAD = re.compile(r"<\s*[a-zA-Z/!?]|javascript:|data:text|\bon[a-z]+\s*=|&#|\\u00[0-9a-f]{2}", re.I)
 PLAATS_BAD = re.compile(r"\[[^\[\]]*TOEVOEGEN", re.I)            # plaatsaanduiding uit de bron, bijvoorbeeld [AFBEELDING TOEVOEGEN: ...]
@@ -75,6 +75,7 @@ def check_les(folder, errors):
         for m in st["meter"]:
             if m not in ev.METERS:
                 err(f"{where}: onbekende meetwaarde {m}")
+        check_hints(st["buzz_hints"], st["kind"], where, err)
         for text in [st["titel"], st["tekst"]] + list(st["items"]) + list(st["hints"]):
             if not isinstance(text, str):
                 err(f"{where}: tekstveld is geen tekst")
@@ -100,11 +101,66 @@ def check_les(folder, errors):
     return seen
 
 
+HINT_KEYS = {"tekst", "na_s", "doel"}
+
+
+def check_hints(hints, kind, where, err, standaard=False):
+    """buzz_hints: korte platte tekst, een bekend doel, een redelijke wachttijd en nooit advies om motoren te starten of te vliegen."""
+    if not isinstance(hints, list):
+        err(f"{where}: buzz_hints moet een lijst zijn")
+        return
+    if hints and kind in ev.HANDMATIG:
+        err(f"{where}: {kind} krijgt geen buzz_hints (alleen een herinnering)")
+    for n, hn in enumerate(hints, 1):
+        w = f"{where} hint {n}"
+        keys = set(hn) - ({"status"} if standaard else set()) if isinstance(hn, dict) else None
+        if keys != HINT_KEYS:
+            err(f"{w}: velden moeten {sorted(HINT_KEYS)} zijn")
+            continue
+        t = hn["tekst"]
+        if not isinstance(t, str) or not t.strip():
+            err(f"{w}: hint zonder tekst")
+        elif len(t) > ev.HINT_MAX_TEKST:
+            err(f"{w}: tekst is langer dan {ev.HINT_MAX_TEKST} tekens")
+        elif TEXT_BAD.search(t) or CMD_BAD.search(t) or PLAATS_BAD.search(t):
+            err(f"{w}: uitvoerbare, HTML-achtige of ongepaste tekst")
+        elif re.search(ev.HINT_VERBODEN, t, re.I):
+            err(f"{w}: hint raadt motoren, opstijgen of vliegen aan: {re.search(ev.HINT_VERBODEN, t, re.I).group(0)!r}")
+        if isinstance(t, str) and re.search(r"studio", t, re.I):
+            err(f"{w}: de hinttekst bevat het woord 'Studio'")
+        if hn["doel"] not in ev.HINT_DOELEN:
+            err(f"{w}: onbekend doel {hn['doel']!r} (toegestaan: {sorted(ev.HINT_DOELEN)})")
+        if not isinstance(hn["na_s"], int) or isinstance(hn["na_s"], bool) or not 5 <= hn["na_s"] <= 600:
+            err(f"{w}: na_s moet een geheel getal van 5 tot 600 zijn")
+
+
 def main():
     if not os.path.isdir(CURSUS):
         print("check_lessen: geen map cursus/, niets te controleren")
         return 0
     errors, ids = [], {}
+    if CURSUS == os.path.join(ROOT, "cursus"):            # tools/eigen_hints.json: elke sleutel moet een bestaande stap zijn
+        pad = os.path.join(ROOT, "tools", "eigen_hints.json")
+        if os.path.isfile(pad):
+            try:
+                eigen = {x: v for x, v in json.load(open(pad, encoding="utf-8")).items() if not x.startswith("_")}
+            except ValueError:
+                eigen = {}
+                errors.append("tools/eigen_hints.json is geen geldige JSON")
+            for sleutel, lijst in eigen.items():
+                les_id, _, stap = sleutel.partition("/")
+                try:
+                    stappen = [s["id"] for s in json.load(open(os.path.join(CURSUS, les_id, "les.json"), encoding="utf-8"))["steps"]]
+                except (OSError, ValueError, KeyError):
+                    stappen = []
+                if stap not in stappen:
+                    errors.append(f"eigen_hints.json: stap bestaat niet: {sleutel}")
+                check_hints(lijst, "automatisch", f"eigen hints {sleutel}", errors.append)
+    for event, lijst in ev.STANDAARD_HINTS.items():      # de standaardhints in gui/lesson_events.py
+        check_hints(lijst, "automatisch", f"standaardhints {event}", errors.append, standaard=True)
+    for t in (ev.HERINNERING, ev.DOCENT):
+        if re.search(ev.HINT_VERBODEN, t, re.I):
+            errors.append(f"herinnering of docent-tekst raadt motoren of vliegen aan: {t!r}")
     for name in sorted(os.listdir(CURSUS)):
         folder = os.path.join(CURSUS, name)
         if os.path.isdir(folder):

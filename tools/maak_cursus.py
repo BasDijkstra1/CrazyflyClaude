@@ -93,6 +93,24 @@ def media_of(src_dir, out_dir, text):
     return IMG_RE.sub(take, text), media
 
 
+def eigen_hints():
+    """tools/eigen_hints.json: per 'les/stap-id' eigen hints. De hints uit de bronstappen van de docent nemen we niet over."""
+    pad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eigen_hints.json")
+    if not os.path.isfile(pad):
+        return {}
+    return {k: v for k, v in json.load(open(pad, encoding="utf-8")).items() if not k.startswith("_")}
+
+
+def buzz_hints(kind, lid, sid):
+    """Eigen hints voor deze stap; veiligheid en checklist krijgen er geen (daar komt alleen een herinnering)."""
+    if kind in ev.HANDMATIG:
+        return []
+    return [{"tekst": clean(h["tekst"]), "na_s": h["na_s"], "doel": h["doel"]} for h in EIGEN.get(f"{lid}/{sid}", [])]
+
+
+EIGEN = eigen_hints()
+
+
 def step(sid, kind, titel, tekst, media, event=None, veilig=False, meter=(), items=(), hints=()):
     if event not in ev.EVENTS:
         event = None
@@ -106,7 +124,8 @@ def step(sid, kind, titel, tekst, media, event=None, veilig=False, meter=(), ite
     return {"id": sid, "kind": kind, "titel": titel[:120], "tekst": clean(tekst), "media": media,
             "event": event, "veilig_doorgaan": bool(veilig and event in ev.VEILIG_DOORGAAN and kind not in ev.HANDMATIG),
             "meter": [m for m in meter if m in ev.METERS], "items": [clean(i) for i in items],
-            "hints": [clean(h) for h in hints]}
+            "hints": [],
+            "buzz_hints": []}
 
 
 def level0(path, out_dir):
@@ -233,6 +252,11 @@ def main():
                     if os.path.isfile(os.path.join(out_dir, "media", v + ".mp4")):
                         st["media"].append({"type": "video", "src": "media/" + v + ".mp4", "alt": v.replace("-", " ")})
         koppel_plaatjes(les, lid, out_dir)
+        for st in les["steps"]:
+            st["buzz_hints"] = buzz_hints(st["kind"], lid, st["id"])
+        for k in EIGEN:
+            if k.split("/")[0] == lid and k.split("/", 1)[1] not in [st["id"] for st in les["steps"]]:
+                print(f"  let op: eigen hints voor onbekende stap {k}")
         with open(os.path.join(out_dir, "les.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(les, f, ensure_ascii=False, indent=1)
             f.write("\n")

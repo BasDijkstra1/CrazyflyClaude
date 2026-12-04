@@ -212,7 +212,13 @@ function openChat(open) {
   placeChat();
 }
 
+let enabledNow = false;
+// Voor het Les-paneel: is Buzz er (out), rust hij in zijn dock (docked) of is hij niet beschikbaar (none)?
+function buzzState() { document.body.dataset.buzz = !enabledNow ? 'none' : docked ? 'docked' : 'out'; }
+
 function setEnabled(on) {
+  enabledNow = on;
+  buzzState();
   $('buzz-dock').classList.toggle('hidden', !on);
   $('buzz-chat-open').classList.toggle('hidden', !on);
   $('buzz-station')?.classList.toggle('hidden', !on);
@@ -370,6 +376,7 @@ function restoreDock() {
   if (docked) scaleBuzz($('buzz'), TINY, 0);
   applyQuiet();
   paintStation();
+  buzzState();
 }
 
 const TINY = 0.16;                                  // zo klein is Buzz als hij bij zijn huisje aankomt
@@ -399,6 +406,8 @@ function scaleBuzz(buzz, to, ms) {
 async function setDocked(on) {
   if (!bridge || docked === on) return;
   docked = on;
+  buzzState();
+  hintClose();
   saveDocked();
   const buzz = $('buzz'), dock = $('buzz-dock'), st = $('buzz-station');
   st.setAttribute('aria-pressed', String(on));
@@ -452,6 +461,46 @@ function setupDock(buzz) {
   window.addEventListener('pointercancel', cancel);
   buzz.addEventListener('contextmenu', e => e.preventDefault());   // touchscreen: geen menu midden in een lange druk
 }
+
+// ---- Hulphints van het Les-paneel: Buzz vliegt naar het doel en leest de tekst voor. Klik op de tekst sluit hem, dan gaat Buzz terug.
+let hintOpen = false, hintTimer = 0;
+function restSpot() { return { x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }; }
+function hintClose() {
+  clearTimeout(hintTimer);
+  if (!hintOpen) return;
+  hintOpen = false;
+  const buzz = $('buzz');
+  safeCall(() => buzz.dismissSpeech());
+  if (!docked) safeCall(() => { void buzz.flyTo(restSpot(), reduced() ? { duration: 0 } : undefined).catch(() => {}); });
+}
+async function hintShow(d) {
+  const buzz = $('buzz');
+  hintOpen = true;
+  if (d.fly && d.selector) {
+    const el = document.querySelector(d.selector), r = el && el.getBoundingClientRect();
+    if (r && r.width) {
+      const links = r.left > 260;                                   // naast het doel, aan de ruimste kant
+      const x = Math.min(innerWidth - 100, Math.max(100, links ? r.left - 100 : r.right + 100));
+      const y = Math.min(innerHeight - 90, Math.max(110, r.top + Math.min(r.height / 2, 60)));
+      await Promise.race([Promise.resolve(buzz.flyTo({ x, y }, reduced() ? { duration: 0 } : undefined)).catch(() => {}), new Promise(res => setTimeout(res, 1500))]);
+    }
+  }
+  if (!hintOpen || docked) return;
+  buzz.speak(d.text, { proactive: true, duration: readTime(d.text), avoid: AVOID() });
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hintClose, readTime(d.text) + 1500);
+}
+window.addEventListener('cf-les-hint', e => {
+  const d = e.detail;
+  if (!bridge || docked || bridge.quiet || busy || document.body.dataset.buzz !== 'out') return;   // anders toont het Les-paneel de tip zelf
+  d.handled = true;
+  void hintShow(d);
+});
+window.addEventListener('cf-les-hint-close', hintClose);
+// Een klik op de tekst (of op Buzz tijdens een hint) sluit de hint, in plaats van het vraagvenster te openen
+document.addEventListener('click', e => {
+  if (hintOpen && (e.target === $('buzz') || $('buzz').contains(e.target))) { suppressInteract = true; setTimeout(() => { suppressInteract = false; }, 400); hintClose(); }
+}, true);
 
 export async function initBuzz() {
   const buzz = $('buzz');

@@ -12,6 +12,12 @@ let msg = '';              // korte melding onder de knoppen
 const since = {}, lastTrue = {}, hist = [];
 let dropSince = {}, doneAt = 0, stay = false, saveFail = false;
 
+// ---------------------------------------------------------------- hulphints
+// Duurt een stap te lang, dan helpt Buzz (vliegt naar een plek in de interface) of, zonder Buzz, het paneel zelf met een tip.
+// Een hint start nooit motoren of een vlucht en wordt nergens bewaard. ?hintsnel=1 deelt de wachttijden door 6 (om te testen).
+const HINT_DIV = new URLSearchParams(location.search).get('hintsnel') === '1' ? 6 : 1;
+let hintT0 = 0, hintN = 0, hintHold = null, hintEl = null;
+
 // vinkjes van een checklist (alleen in dit scherm)
 const manual = new Set(); // in de simulatie met de hand afgevinkte stappen: die vervallen niet als de meting ontbreekt
 
@@ -186,7 +192,58 @@ function tick() {
   if (s && s.event && !handmatig(s) && !status(l, s) && since[mode() + s.event] && now - since[mode() + s.event] >= data.stable_s * 1000) done(l, s);
   if (s && s.veilig_doorgaan && status(l, s) === 'gedaan' && !stay && doneAt && now - doneAt >= data.auto_next_s * 1000
       && si < l.steps.length - 1 && holds(s.event)) go(si + 1);
+  if (s) hintTick(l, s, now);
   patch();
+}
+
+// ---------------------------------------------------------------- hints (vervolg)
+
+const stepHints = (l, s) => {
+  if (handmatig(s)) return [{ tekst: data.hint_herinnering || '', na_s: 30, doel: null }];    // veiligheid en checklist: alleen een herinnering
+  // eigen hints eerst, daarna de standaardhints die later komen dan de laatste eigen hint
+  const eigen = s.buzz_hints || [], laatste = eigen.reduce((m, x) => Math.max(m, x.na_s), 0);
+  const std = ((s.event && data.hint_standaard && data.hint_standaard[s.event]) || []).filter(x => x.na_s > laatste);
+  return [...eigen, ...std];
+};
+
+function statusLine() {
+  const ja = (n, a, b) => (holds(n) ? a : b);
+  return `De app ziet nu: Crazyradio ${ja('usb_detected', 'gevonden', 'niet gevonden')}, drone ${ja('assigned_drone_connected', 'verbonden', 'niet verbonden')}, telemetry ${ja('telemetry_received', 'binnen', 'niet binnen')}.`;
+}
+
+function hintClear() {
+  if (hintEl) { hintEl.classList.remove('cur-doel'); hintEl = null; }
+  if (R.card && R.card.tip) { R.card.tip.classList.add('hidden'); R.card.tip.textContent = ''; }
+  window.dispatchEvent(new CustomEvent('cf-les-hint-close'));
+}
+function hintReset(volledig) {
+  hintT0 = performance.now();
+  if (volledig) { hintN = 0; hintHold = null; hintClear(); }
+}
+
+function showHint(hn, remind) {
+  let text = hn.tekst + (hn.status ? ' ' + statusLine() : '');
+  const sel = !remind && hn.doel && data.hint_doelen ? data.hint_doelen[hn.doel] : null;
+  const target = sel ? document.querySelector(sel) : null;
+  const zichtbaar = !!(target && target.getClientRects().length);
+  const detail = { text, selector: zichtbaar ? sel : null, fly: zichtbaar, handled: false };
+  window.dispatchEvent(new CustomEvent('cf-les-hint', { detail }));       // Buzz pakt het op als hij er is
+  if (!detail.handled && R.card && R.card.tip) {                          // geen Buzz: de tip staat in het paneel, met een lichte rand om het doel
+    R.card.tip.textContent = text;
+    R.card.tip.classList.remove('hidden');
+    if (zichtbaar) { hintEl = target; target.classList.add('cur-doel'); }
+  }
+}
+
+function hintTick(l, s, now) {
+  const stil = !data.hint_doelen || view !== 'les' || !root || root.classList.contains('hidden') || document.hidden || settled(l, s);
+  if (stil) { hintT0 = now; return; }                                     // de teller loopt alleen bij een open paneel en een open stap
+  if (s.event) { const hv = holds(s.event); if (hv !== hintHold) { hintHold = hv; hintT0 = now; } }   // statuswijziging = activiteit
+  const hn = stepHints(l, s)[hintN];
+  if (!hn || !hn.tekst || now - hintT0 < hn.na_s * 1000 / HINT_DIV) return;
+  if (document.body.dataset.buzz === 'docked') return;                    // Buzz rust in zijn dock: helemaal geen hint
+  hintN++;
+  showHint(hn, handmatig(s));
 }
 
 // ---------------------------------------------------------------- tekenen
@@ -214,6 +271,7 @@ function buildSide() {
 }
 
 function buildCard() {
+  hintReset(true);                       // nieuwe stap: teller opnieuw, hints opnieuw vanaf de eerste
   const l = lesson(), s = stepOf(l, si);
   const card = h('section', { class: 'cur-card' });
   const c = R.card = { s };
@@ -242,7 +300,8 @@ function buildCard() {
   c.bNext = h('button', { class: 'btn btn-sm', onclick: () => go(si + 1) }, 'Volgende →');
   c.hint = h('span', { class: 'muted hidden' }, 'Rond deze stap eerst af.');
   c.msg = h('p', { class: 'cur-msg' });
-  card.append(c.state, h('div', { class: 'cur-bar' }, c.bOk, c.bSim, c.auto, c.bNow, c.bStay),
+  c.tip = h('p', { class: 'cur-tip hidden', title: 'Klik om te sluiten', onclick: () => hintClear() });
+  card.append(c.state, c.tip, h('div', { class: 'cur-bar' }, c.bOk, c.bSim, c.auto, c.bNow, c.bStay),
               h('div', { class: 'cur-bar' }, c.bPrev, c.bNext, c.hint), c.msg);
   R.main.replaceChildren(card);
   R.main.scrollTop = 0;
@@ -400,6 +459,7 @@ function init() {
     h('div', { class: 'cur-head' }, R.back, h('span', { class: 'cur-title' }, 'Les'), R.badge,
       h('button', { class: 'btn btn-ghost btn-sm', 'aria-label': 'Sluit het lespaneel', onclick: () => setOpen(false) }, '✕')),
     R.list, R.les);
+  ['pointerdown', 'keydown'].forEach(t => root.addEventListener(t, () => hintReset(false)));   // activiteit in het paneel: teller opnieuw
   R.main.addEventListener('click', e => { if (e.target instanceof HTMLImageElement && e.target.classList.contains('cur-media')) zoom(e.target); });
   document.getElementById('les-open')?.addEventListener('click', () => {
     const on = root.classList.contains('hidden');

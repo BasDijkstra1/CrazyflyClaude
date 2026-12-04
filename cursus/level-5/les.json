@@ -14,10 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waar moet de robot stoppen?",
-    "Is er een bevestigde omweg?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "conditions",
@@ -29,10 +27,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke voorwaarde wordt eerst bekeken?",
-    "Wanneer zijn beide voorwaarden waar?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "states",
@@ -44,10 +40,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke state komt na detectie?",
-    "Wat moet gelden om door te gaan?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "test",
@@ -59,10 +53,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "In welke state blijft de robot staan?",
-    "Is stoppen hier een fout of gewenst gedrag?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "mission",
@@ -80,10 +72,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke regel wil je wijzigen?",
-    "Test eerst met geblokkeerde route."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "choose",
@@ -95,9 +85,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Zijn er twee bevestigde routes of alleen twee meetwaarden?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "two",
@@ -109,9 +98,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Wanneer mag de robot terug naar de vorige state?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }

@@ -14,10 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke instructie komt na opstijgen?",
-    "Kijk naar de waarde tussen de haakjes bij wait."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "variables",
@@ -29,10 +27,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke regel geeft de variabele een waarde?",
-    "Gebruik print om de waarde te bekijken."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "directions",
@@ -44,10 +40,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waar wijst de neus?",
-    "Is het argument een afstand of een snelheid?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "vectors",
@@ -59,10 +53,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Zet eerst een component op nul.",
-    "Verander slechts één teken."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "yaw",
@@ -74,10 +66,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke richting wijst de neus na de draai?",
-    "Vooruit volgt de neus, niet de schermrand."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "square",
@@ -95,11 +85,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke vier richtingen heb je geleerd?",
-    "Welke afstand hoort bij iedere zijde?",
-    "Teken eerst de route en vergelijk eindpunten."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "circle",
@@ -117,9 +104,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke twee bewegingen vinden tegelijkertijd plaats?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "figure-eight",
@@ -137,9 +123,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Wat moet omkeren tussen de twee cirkels?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }

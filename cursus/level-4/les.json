@@ -14,10 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Is de afstand kleiner dan of gelijk aan de grens?",
-    "Welke regels staan ingesprongen?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "missing",
@@ -29,10 +27,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke controle moet vóór de vergelijking plaatsvinden?",
-    "None is geen afstand."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "loop",
@@ -50,10 +46,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke waarde wordt bij de volgende iteratie gelezen?",
-    "Wat gebeurt er na break?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "behavior",
@@ -65,10 +59,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waar leest het programma opnieuw de sensor?",
-    "Waar eindigt de loop?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "compare",
@@ -80,10 +72,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Stopt een bewegend object onmiddellijk?",
-    "Hoe oud kan een meting zijn?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stop",
@@ -101,10 +91,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Test boven, op en onder de grens.",
-    "Wat is het veilige resultaat bij onbekende data?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "distance",
@@ -116,9 +104,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waarom is een bandbreedte nuttig?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "center",
@@ -130,9 +117,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke zijmeting heb je nodig voor je keuze?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }

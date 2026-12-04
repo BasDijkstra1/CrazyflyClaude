@@ -14,7 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "wat-ga-je-maken",
@@ -37,7 +38,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "benodigdheden",
@@ -49,7 +51,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "safety",
@@ -70,7 +73,8 @@
     "de accu wordt losgekoppeld wanneer de drone niet wordt gebruikt",
     "de drone ligt volledig stil op een vlakke ondergrond tijdens startup en calibratie"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-1",
@@ -82,7 +86,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-2",
@@ -120,7 +125,8 @@
     "kabels lopen netjes langs de armen",
     "connectoren zitten volledig aangesloten"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-3",
@@ -163,7 +169,8 @@
     "de propellers zitten stevig en recht op de motorassen",
     "geen propeller is gebogen, gescheurd of beschadigd"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-4",
@@ -196,7 +203,8 @@
     "er zitten geen motorkabels tussen de clips",
     "de guards zijn niet gebarsten of vervormd"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-5",
@@ -214,7 +222,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-6",
@@ -232,7 +241,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-7",
@@ -249,7 +259,8 @@
     "alle pins zitten recht in de connectoren",
     "het deck zit stevig en niet scheef"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-8",
@@ -267,7 +278,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "hardware-checkpoint",
@@ -289,7 +301,8 @@
     "er zijn geen zichtbare beschadigingen",
     "de accu is nog losgekoppeld"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-9",
@@ -307,7 +320,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "stap-10",
@@ -327,7 +341,14 @@
     "radio_count"
    ],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": [
+    {
+     "tekst": "Zie je op de Crazyradio een lampje branden? Steek hem anders opnieuw in de usb-poort, het liefst direct in de laptop en niet via een hub.",
+     "na_s": 20,
+     "doel": "zoek_knop"
+    }
+   ]
   },
   {
    "id": "stap-11",
@@ -348,7 +369,14 @@
     "link"
    ],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": [
+    {
+     "tekst": "Klik op de grote knop bij Drones en kijk of er een kaart verschijnt. Gebruik alleen de drone met jouw nummer.",
+     "na_s": 20,
+     "doel": "verbind_knop"
+    }
+   ]
   },
   {
    "id": "stap-12",
@@ -373,7 +401,8 @@
     "yaw"
    ],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "verbinding-checkpoint",
@@ -401,7 +430,8 @@
     "batterijstatus en link quality zijn zichtbaar",
     "de attitudeweergave verandert wanneer de drone veilig wordt bewogen"
    ],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "opdracht",
@@ -413,7 +443,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": []
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }

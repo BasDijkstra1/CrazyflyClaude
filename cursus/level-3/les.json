@@ -14,10 +14,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Waar is de voorkant?",
-    "Welke sensor wijst omhoog?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "read",
@@ -35,10 +33,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Wat schrijft print in de console?",
-    "Hoeveel centimeter is een halve meter?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "multiple",
@@ -50,10 +46,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke sensornaam staat tussen aanhalingstekens?",
-    "Welke waarde verandert als het object wordt verplaatst?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "missing",
@@ -65,10 +59,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Is None een getal?",
-    "Een sensor kan geen bruikbare terugmelding krijgen."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "detective",
@@ -86,10 +78,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke waarde verandert ten opzichte van de vorige?",
-    "Benoem onzekerheid wanneer de data niet genoeg zeggen."
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "compare",
@@ -101,9 +91,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Wat betekent het teken van het verschil?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   },
   {
    "id": "free-space",
@@ -115,9 +104,8 @@
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
-   "hints": [
-    "Welke meting ontbreekt en waarom is dat belangrijk?"
-   ]
+   "hints": [],
+   "buzz_hints": []
   }
  ]
 }
