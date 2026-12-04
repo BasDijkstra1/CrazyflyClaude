@@ -426,12 +426,17 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 .empty-drones { padding: 4px 0 10px; }
 
 /* ---------- Buzz ---------- */
-.buzz-stage { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
-.buzz-dock { position: fixed; right: 14px; bottom: 10px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+/* Buzz en zijn dock liggen boven het Les-paneel (50), onder de chat (59) en de handleiding (60) */
+.buzz-stage { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+.buzz-dock { position: fixed; right: 14px; bottom: 10px; z-index: 56; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .buzz-dock > * { pointer-events: auto; }
-.buzz-dock buzz-assistant { width: 170px; }
+.buzz-dock buzz-assistant { width: 170px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.buzz-dock.docked buzz-assistant { display: none; }   /* Buzz rust in zijn dock (bovenbalk) */
+.station { gap: 6px; }
+.station-slot { width: 12px; height: 12px; border-radius: var(--r-round); border: 1.5px solid var(--border-strong); background: none; }
+.station.in .station-slot { background: var(--buzz); border-color: var(--buzz); }
 .buzz-modebar { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: var(--fs-12); color: var(--muted); }
-.buzz-quick { position: fixed; left: 0; top: 0; z-index: 41; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); }
+.buzz-quick { position: fixed; left: 0; top: 0; z-index: 57; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); }
 .buzz-quick input:not([type=checkbox]) { width: 250px; height: 28px; padding: 0 8px; border-radius: var(--r-6); border: 1px solid var(--border-strong); background: var(--panel-2); outline: none; }
 .buzz-quick input:focus, .buzz-form input:focus { border-color: var(--accent-text); }
 

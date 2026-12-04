@@ -9,6 +9,10 @@ import { createAudio } from './buzz-audio.js';
 import { CharacterBridge } from './buzz-bridge.js';
 
 const $ = id => document.getElementById(id);
+
+const LONG_PRESS_MS = 700;          // zo lang drukken op Buzz stuurt hem naar zijn dock
+const PRESS_MOVE_PX = 8;            // verder bewegen dan dit tijdens het drukken is slepen, geen lange druk
+const DOCK_KEY = 'cf-buzz-docked';  // onthouden of Buzz in zijn dock zat
 const STORE = 'cf-buzz-chat';
 const EMPTY = 'Hoi, ik ben Buzz. Vraag me iets over je script, een foutmelding of de drone. ' +
   'Ik kijk mee met je script en de console in het tabblad Scripts.';
@@ -18,6 +22,9 @@ let SCENES = {}, EFFECTS = {}, ANIMS = [];
 let B = {};                         // gedragsinstellingen uit Admin
 let audio = null;
 let busy = false;
+let docked = false;                 // Buzz slaapt in zijn dock: geen uitingen uit zichzelf, de chat blijft werken
+let flightQuiet = false;
+let suppressInteract = false;
 let history = [];
 
 // Wat Buzz meekrijgt: de les en het onderdeel waar de student is, de console, de foutmeldingen, de status van de drone
@@ -168,17 +175,19 @@ function placeChat() {
 
 // Buzz zweeft alleen over het deel van het scherm dat vrij is: niet onder de handleiding of de chat.
 // Zit hij er net onder, dan vliegt hij naar de vrije kant.
+let restW = 0;
 function fitStage() {
   const stage = $('buzz-stage');
   if (!stage) return;
   const covered = el => (el && !el.classList.contains('hidden')) ? innerWidth - el.getBoundingClientRect().left : 0;
   // In het tabblad Scripts staan de lessen rechts, met de knoppen Terug en Verder onderaan: daar blijft Buzz vandaan
   const lessons = $('view-scripts') && !$('view-scripts').classList.contains('hidden') ? covered($('sc-lessons')) : 0;
-  const width = Math.max(covered($('manual-panel')), covered($('buzz-chat')), lessons, covered($('les-panel')));
+  const width = Math.max(covered($('manual-panel')), covered($('buzz-chat')), lessons);   // Buzz mag wel over het Les-paneel heen
   stage.style.right = Math.max(0, width) + 'px';
-  // De dock (figuurtje en spraakbel) schuift mee, zodat hij de knoppen van het lessenpaneel niet afdekt
+  // Rustplek (figuurtje en spraakbel): links van het Les-paneel, zodat hij de lesknoppen niet afdekt
+  restW = Math.max(width, covered($('les-panel')));
   const dock = $('buzz-dock');
-  if (dock) dock.style.right = (14 + Math.max(0, width)) + 'px';
+  if (dock) dock.style.right = (14 + Math.max(0, restW)) + 'px';
   const buzz = $('buzz');
   if (!bridge || bridge.quiet || !buzz?.position) return;
   const limit = innerWidth - width;
@@ -206,6 +215,7 @@ function openChat(open) {
 function setEnabled(on) {
   $('buzz-dock').classList.toggle('hidden', !on);
   $('buzz-chat-open').classList.toggle('hidden', !on);
+  $('buzz-station')?.classList.toggle('hidden', !on);
   if (!on) { openQuick(false); openChat(false); bridge?.stop(); }
 }
 
@@ -228,7 +238,7 @@ const AVOID = () => [$('buzz-quick'), $('buzz-chat')];
 let lastProactive = 0;
 function proactive(buzz, text, state) {
   const now = Date.now();
-  if (!bridge || bridge.quiet || busy || B.ev_talk === false || now - lastProactive < (Number.isFinite(B.talk_gap) ? B.talk_gap : 90) * 1000 || buzz.state === 'hidden') return false;
+  if (!bridge || docked || bridge.quiet || busy || B.ev_talk === false || now - lastProactive < (Number.isFinite(B.talk_gap) ? B.talk_gap : 90) * 1000 || buzz.state === 'hidden') return false;
   lastProactive = now;
   if (state) buzz.setState(state);
   buzz.speak(text, { proactive: true, duration: readTime(text), avoid: AVOID() });
@@ -266,8 +276,9 @@ function welcome(buzz) {
 
 function hostEvents(buzz) {
   window.addEventListener('cf-flight', e => {
-    bridge.setQuiet(!!e.detail.flying);
-    if (!e.detail.flying && on('ev_landed')) { safeCall(() => buzz.wakeUp()); fx(buzz, 'stars', { attach: 'buzz' }, 'sparkle'); }
+    flightQuiet = !!e.detail.flying;
+    applyQuiet();
+    if (!e.detail.flying && !docked && on('ev_landed')) { safeCall(() => buzz.wakeUp()); fx(buzz, 'stars', { attach: 'buzz' }, 'sparkle'); }
   });
   window.addEventListener('cf-drone', () => { if (on('ev_drone')) fx(buzz, 'sparks', { attach: 'buzz' }, 'chirp'); });
   window.addEventListener('cf-script', e => {
@@ -332,6 +343,70 @@ function sceneMenu(buzz) {
   });
 }
 
+// ---- Dock: Buzz rust in zijn dock (bovenbalk, links naast "Chat met Buzz"). Daar zegt hij niets uit zichzelf;
+// de chatknop blijft werken. Alles hier gebeurt vanaf onze eigen pagina: dcc-buzz zelf is niet aangepast.
+function applyQuiet() { bridge?.setQuiet(flightQuiet || docked); }
+
+function paintStation() {
+  const st = $('buzz-station');
+  if (!st) return;
+  st.classList.toggle('in', docked);
+  st.setAttribute('aria-pressed', String(docked));
+  st.title = docked ? 'Buzz rust in zijn dock. Klik om hem eruit te halen (Alt+B).' : 'Buzz naar zijn dock sturen (Alt+B, of lang indrukken op Buzz).';
+}
+
+function saveDocked() { try { localStorage.setItem(DOCK_KEY, docked ? '1' : '0'); } catch (_) { /* geen opslag: dan niet onthouden */ } }
+
+function restoreDock() {
+  let was = false;
+  try { was = localStorage.getItem(DOCK_KEY) === '1'; } catch (_) { /* standaard: niet in het dock */ }
+  docked = was;
+  $('buzz-dock').classList.toggle('docked', docked);
+  applyQuiet();
+  paintStation();
+}
+
+async function setDocked(on) {
+  if (!bridge || docked === on) return;
+  docked = on;
+  saveDocked();
+  paintStation();
+  const buzz = $('buzz'), dock = $('buzz-dock');
+  if (on) {
+    openQuick(false);
+    applyQuiet();                                   // geen spraak, geen scenes meer
+    const r = $('buzz-station')?.getBoundingClientRect();
+    if (r && buzz.flyTo) {                          // eerst naar het dock vliegen; lukt dat niet, dan verdwijnt hij gewoon
+      await Promise.race([Promise.resolve(buzz.flyTo({ x: r.left + r.width / 2, y: r.bottom })).catch(() => {}), new Promise(res => setTimeout(res, 1200))]);
+    }
+    if (docked) dock.classList.add('docked');
+  } else {
+    dock.classList.remove('docked');
+    applyQuiet();
+    safeCall(() => buzz.wakeUp());
+    safeCall(() => { void buzz.flyTo({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }).catch(() => {}); });
+  }
+}
+
+function setupDock(buzz) {
+  $('buzz-station')?.addEventListener('click', () => setDocked(!docked));
+  // Alt+B: toetsenbordalternatief voor wie niet lang kan indrukken
+  window.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'b') { e.preventDefault(); setDocked(!docked); } });
+  // Lang indrukken zonder te slepen stuurt Buzz naar zijn dock. Slepen en klikken blijven zoals ze waren.
+  let timer = 0, start = null;
+  const cancel = () => { clearTimeout(timer); timer = 0; start = null; };
+  buzz.addEventListener('pointerdown', e => {
+    if (e.button > 0 || docked) return;
+    cancel();
+    start = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(() => { timer = 0; start = null; suppressInteract = true; void setDocked(true); }, LONG_PRESS_MS);
+  });
+  window.addEventListener('pointermove', e => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > PRESS_MOVE_PX) cancel(); });
+  window.addEventListener('pointerup', () => { cancel(); setTimeout(() => { suppressInteract = false; }, 400); });
+  window.addEventListener('pointercancel', cancel);
+  buzz.addEventListener('contextmenu', e => e.preventDefault());   // touchscreen: geen menu midden in een lange druk
+}
+
 export async function initBuzz() {
   const buzz = $('buzz');
   if (!buzz) return;
@@ -360,13 +435,15 @@ export async function initBuzz() {
     hoverSpeed: num(B.hover_speed, 1), hoverAmplitude: num(B.hover_amplitude, 4), rotorSpeed: num(B.rotor_speed, 1.15),
     scale: num(B.scale, 1), tilt: num(B.tilt, 0), sceneInterval: interval, sceneWeights: weights,
     audioEnabled: !!B.sound, audioAdapter: audio });
+  restoreDock();
+  setupDock(buzz);
   welcome(buzz);
   hostEvents(buzz);
   if (B.ev_dizzy !== false) dizzyWhenShaken(buzz);
   sceneMenu(buzz);
 
   // Snelle vraag
-  buzz.addEventListener(BUZZ_EVENTS.interact, () => openQuick($('buzz-quick').classList.contains('hidden')));
+  buzz.addEventListener(BUZZ_EVENTS.interact, () => { if (suppressInteract || docked) return; openQuick($('buzz-quick').classList.contains('hidden')); });
   $('buzz-quick-close').addEventListener('click', () => openQuick(false));
   $('buzz-quick').addEventListener('submit', e => {
     e.preventDefault();
