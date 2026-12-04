@@ -1,7 +1,7 @@
 // Python-editor: scripts schrijven, opslaan en uitvoeren, met console en noodstop.
 import { ask, tell } from './dialog.js';
 import { getMode, onMode } from './mode.js';
-import { initLessons } from './lessons.js';
+import { initCommandos } from './commandos.js';
 
 const $ = id => document.getElementById(id);
 const KEYWORDS = new Set(('False None True and as assert async await break class continue def del elif else ' +
@@ -411,7 +411,7 @@ export function initScripts(ctx) {
   $('sc-blocks').insertAdjacentHTML('beforeend', BLOCKS.map(([label, code], i) => `<button type="button" class="blk" data-i="${i}" title="${esc(code)}">${esc(label)}</button>`).join(''));
   $('sc-blocks').addEventListener('click', e => { const b = e.target.closest('.blk'); if (b) insertBlock(BLOCKS[Number(b.dataset.i)][1]); });
   onMode(() => renderList());
-  initLessons({ openScript: name => openScript(name) });
+  initCommandos();
   $('sc-list').addEventListener('click', e => { const b = e.target.closest('.sc-item'); if (b) openScript(b.dataset.name); });
   $('sc-new').addEventListener('click', createNew);
   $('sc-save').addEventListener('click', save);

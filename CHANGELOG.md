@@ -9,3 +9,4 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 0.5.0 - Interactieve lessen in een zijpaneel (knop "Les" in de bovenbalk): automatische stappen vanuit echte gebeurtenissen, checklist met handmatige controle, voortgang lokaal opgeslagen (data/lessen_voortgang.json) en weg bij de Admin-reset.
 
 0.5.1 - Lessen staan in de repo en komen mee met bijwerken.
+0.5.2 - Oude lessenfunctie uit het tabblad Scripts gehaald (knop Lessen, lessenlijst, lesweergave, Terug/Verder); lessen staan nu alleen in het Les-paneel. Commando's blijft in Expert.

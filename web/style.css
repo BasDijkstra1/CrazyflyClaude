@@ -339,6 +339,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* ---------- scripts ---------- */
 .scripts { display: grid; grid-template-columns: var(--scripts-cols); grid-template-areas: var(--scripts-areas); grid-template-rows: var(--scripts-rows); height: calc(100vh - var(--topbar-h)); }
+/* zonder het paneel rechts (andere modi dan Expert) krijgt de editor de ruimte */
+.scripts.no-side { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "side main"; }
 .scripts.les-small { grid-template-columns: var(--scripts-cols-small); grid-template-rows: var(--scripts-rows-small); }
 .sc-side { grid-area: side; border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
 .sc-side .section-title { padding: 12px 14px 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -359,38 +361,15 @@ body[data-code-mode="easy"] .easy-only { display: flex !important; }
 body[data-code-mode="expert"] .expert-only { display: inline-flex !important; }
 body[data-code-mode="easy"] .easy-hide { display: none !important; }
 
-/* lessen rechts bij de scripts */
+/* Commando's rechts bij de scripts */
 .sc-lessons { grid-area: lessons; border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
 .les-tabs { display: flex; align-items: center; gap: 2px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .les-tabs button[data-ltab] { background: none; border: 0; color: var(--muted); height: 26px; padding: 0 10px; border-radius: var(--r-6); cursor: pointer; }
 .les-tabs button[data-ltab].active { color: var(--text); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .les-tabs #les-collapse { margin-left: auto; }
-.les-pane { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; }
-.les-pane.hidden { display: none; }
-.les-card { text-align: left; width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--r-10); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; color: var(--text); }
-.les-card:hover { border-color: var(--accent); }
-.les-card b { display: block; font-weight: 600; margin-bottom: 2px; }
-.les-card small { display: block; color: var(--muted); font-size: var(--fs-12); line-height: 1.4; }
-.les-card .les-meta { display: flex; gap: 8px; margin-top: 6px; color: var(--faint); font-size: var(--fs-11); }
-.les-card.done b::after { content: " ✓"; color: var(--ok, #4cb782); }
-.les-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.les-body { flex: 1; min-height: 0; overflow-y: auto; font-size: var(--fs-13p5); line-height: 1.6; padding-right: 4px; }
-.les-body h3 { font-size: var(--fs-16); margin: 0 0 8px; }
-.les-body p { margin: 0 0 10px; }
-.les-body pre { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-8); padding: 10px 12px; overflow-x: auto; font-size: var(--fs-12); }
-.les-body code { font-family: var(--mono); font-size: var(--fs-12); }
-.les-body img { max-width: 100%; border-radius: var(--r-8); border: 1px solid var(--border); }
-.les-body ul, .les-body ol { padding-left: 20px; margin: 0 0 10px; }
-.les-open { margin: 2px 6px 8px 0; }
-.les-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
-.les-nav .btn:disabled { opacity: .4; cursor: default; }
-.les-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
-.les-dots button { width: 9px; height: 9px; padding: 0; border-radius: var(--r-round); border: 1px solid var(--border-strong); background: none; cursor: pointer; }
-.les-dots button.on { background: var(--accent); border-color: var(--accent); }
-.les-dots button.past { background: var(--faint); }
 #les-cmds { flex: 1; border: 0; width: 100%; background: var(--bg); }
 #les-cmds.hidden { display: none; }
-.scripts.les-small .les-pane, .scripts.les-small #les-cmds, .scripts.les-small .les-tabs button[data-ltab] { display: none !important; }
+.scripts.les-small #les-cmds, .scripts.les-small .les-tabs button[data-ltab] { display: none !important; }
 .sc-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .sc-bar .grow-1 { flex: 1; }
 .sc-bar .mono { color: var(--text); }

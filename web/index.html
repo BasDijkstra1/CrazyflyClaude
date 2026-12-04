@@ -371,26 +371,12 @@
         </div>
       </div>
     </section>
-    <aside class="sc-lessons" id="sc-lessons" aria-label="Lessen">
+    <aside class="sc-lessons hidden" id="sc-lessons" aria-label="Commando's">
       <div class="les-tabs">
-        <button data-ltab="lessons" class="active">Lessen</button>
-        <button data-ltab="cmds" class="expert-only">Commando's</button>
+        <button data-ltab="cmds" class="active">Commando's</button>
         <button id="les-collapse" class="btn btn-ghost btn-sm" title="Paneel kleiner of groter" aria-label="Paneel kleiner of groter">⇥</button>
       </div>
-      <div id="les-list" class="les-pane"></div>
-      <div id="les-view" class="les-pane hidden">
-        <div class="les-head">
-          <button id="les-back" class="btn btn-sm btn-ghost">← Alle lessen</button>
-          <span id="les-count" class="muted small"></span>
-        </div>
-        <div id="les-body" class="les-body"></div>
-        <div class="les-nav">
-          <button id="les-prev" class="btn" aria-label="Vorige stap">◀ Terug</button>
-          <div id="les-dots" class="les-dots"></div>
-          <button id="les-next" class="btn btn-primary" aria-label="Volgende stap">Verder ▶</button>
-        </div>
-      </div>
-      <iframe id="les-cmds" class="hidden" title="Commando's" sandbox="allow-scripts allow-popups"></iframe>
+      <iframe id="les-cmds" title="Commando's" sandbox="allow-scripts allow-popups"></iframe>
     </aside>
   </main>
 
