@@ -19,7 +19,7 @@ import aiohttp
 from aiohttp import web
 
 import config
-from gui import admin, buzz, cleanstart, lessons, manual
+from gui import admin, buzz, cleanstart, cursus, lessons, manual
 from gui import scripts as scripts_mod
 
 COOKIE = "cf_admin"
@@ -164,6 +164,27 @@ async def lessons_image(request):
     if found is None:
         return web.Response(status=404, text="geen plaatje")
     return web.Response(body=found[1], content_type=found[0], headers={"Cache-Control": "no-cache"})
+
+
+async def cursus_list(request):
+    return web.json_response(cursus.list_cursus(), headers={"Cache-Control": "no-cache"})
+
+
+async def cursus_file(request):
+    found = cursus.media(request.match_info["lesid"], request.match_info["path"])
+    if found is None:
+        return web.Response(status=404, text="niet gevonden")
+    return web.FileResponse(found[1], headers={"Content-Type": found[0], "Cache-Control": "no-cache"})
+
+
+async def cursus_progress_get(request):
+    return web.json_response(cursus.read_progress(), headers={"Cache-Control": "no-cache"})
+
+
+async def cursus_progress_set(request):
+    data = await body(request)
+    error = cursus.set_progress(data.get("mode"), data.get("lesson"), data.get("step"), data.get("status"))
+    return fail(error) if error else ok()
 
 
 async def manual_proxy(request):
@@ -473,6 +494,10 @@ def setup_routes(app):
     r.add_get("/api/help-map", help_map)
     r.add_get("/api/lessons", lessons_list)
     r.add_get("/lessen/afbeeldingen/{name}", lessons_image)
+    r.add_get("/api/cursus", cursus_list)
+    r.add_get("/api/cursus/voortgang", cursus_progress_get)
+    r.add_post("/api/cursus/voortgang", cursus_progress_set)
+    r.add_get("/cursus/{lesid}/{path:.+}", cursus_file)
     r.add_get("/api/scripts", scripts_list)
     r.add_get("/api/scripts/{name}", script_get)
     r.add_put("/api/scripts/{name}", script_put)

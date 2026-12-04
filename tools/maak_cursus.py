@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""
+Zet de cursus uit lessons-source/docs/ om naar cursus/<lesid>/les.json (+ media). Geen afhankelijkheden.
+
+    python tools/maak_cursus.py
+
+- Niveau 0 (01 Build and Connect) heeft alleen een README: de stappen komen uit de koppen.
+- Niveau 1 t/m 6 (02 t/m 07) komen uit steps.json.
+- Een stap met een onbekende of ontbrekende gebeurtenis wordt handmatig (uitleg).
+- Ontbreekt een video in lessons-source, dan wordt hij uit lessen/docs gehaald.
+- Stap-ID's blijven stabiel; cursus/ids.lock onthoudt ze (zie tools/check_lessen.py).
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from gui import lesson_events as ev  # noqa: E402
+
+SRC = os.path.join(ROOT, "lessons-source", "docs")
+ALT_SRC = os.path.join(ROOT, "lessen", "docs")
+OUT = os.path.join(ROOT, "cursus")
+
+# Welke stap meet welke gebeurtenis, en welke stappen mogen vanzelf doorgaan (veilig: alleen kijken/lezen).
+LEVEL0_EVENTS = {
+    "stap-10": ("usb_detected", True, ["radio_count"]),
+    "stap-11": ("assigned_drone_connected", True, ["status", "link"]),
+    "stap-12": ("telemetry_received", False, ["telemetry_age", "vbat", "link", "roll", "pitch", "yaw"]),
+}
+STEPS_EVENTS = {   # steps.json: id -> (gebeurtenis, veilig doorgaan, meetregel)
+    "usb": ("usb_detected", True, ["radio_count"]),
+    "connect": ("assigned_drone_connected", True, ["status", "link"]),
+    "flow-check": ("flow_deck_detected", True, ["decks"]),
+}
+SAFETY_IDS = {"safety", "estop-training", "flight-area", "preflight", "takeoff", "hover", "pitch-flight",
+              "roll-flight", "yaw-flight", "height-flight", "land", "core-flight", "stap-9", "stap-8",
+              "hardware-checkpoint", "verbinding-checkpoint"}
+LEVEL0_SAFETY = {"safety", "hardware-checkpoint", "stap-4", "stap-9"}
+LEVEL0_VIDEOS = {"stap-2": ["install-motor-cable", "install-motor-screws"], "stap-3": ["install-prop", "detach-prop"],
+                 "stap-4": ["install-prop-guards", "detach-prop-guards"], "stap-5": ["battery-foam"],
+                 "stap-6": ["install-pin-headers"], "stap-8": ["battery-install"], "stap-9": ["power-on-button"]}
+RENAMES = (("DCC Studio", "Crazyfly Coding"), ("Mission Control", "het Panel"))
+
+IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+
+
+def clean(text):
+    for a, b in RENAMES:
+        text = text.replace(a, b)
+    return text.strip()
+
+
+def slug(text):
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return s[:48] or "stap"
+
+
+def copy_media(src_dir, rel, out_dir):
+    """Kopieert een bestand naar cursus/<les>/media/. Geeft de nieuwe relatieve naam of None."""
+    rel = rel.replace("%20", " ")
+    name = os.path.basename(rel)
+    if os.path.splitext(name)[1].lower() not in ev.MEDIA_EXT:
+        return None
+    candidates = [os.path.join(src_dir, rel),
+                  os.path.join(ALT_SRC, os.path.relpath(src_dir, SRC), rel)]
+    for path in candidates:
+        if os.path.isfile(path):
+            os.makedirs(os.path.join(out_dir, "media"), exist_ok=True)
+            shutil.copy2(path, os.path.join(out_dir, "media", name))
+            return "media/" + name
+    return None
+
+
+def media_of(src_dir, out_dir, text):
+    """Plaatjes uit de tekst: (tekst zonder plaatjes, lijst media)."""
+    media = []
+
+    def take(m):
+        src = copy_media(src_dir, m.group(2), out_dir)
+        if src:
+            media.append({"type": "image", "src": src, "alt": m.group(1)[:200]})
+        return ""
+    return IMG_RE.sub(take, text), media
+
+
+def step(sid, kind, titel, tekst, media, event=None, veilig=False, meter=(), items=(), hints=()):
+    if event not in ev.EVENTS:
+        event = None
+    if kind in ev.HANDMATIG:
+        event, veilig = None, False
+    if event is None and kind == "automatisch":
+        kind = "uitleg"
+    if event is not None:
+        kind = "automatisch"
+    veilig = veilig or (event in ev.VEILIG_DOORGAAN)
+    return {"id": sid, "kind": kind, "titel": titel[:120], "tekst": clean(tekst), "media": media,
+            "event": event, "veilig_doorgaan": bool(veilig and event in ev.VEILIG_DOORGAAN and kind not in ev.HANDMATIG),
+            "meter": [m for m in meter if m in ev.METERS], "items": [clean(i) for i in items],
+            "hints": [clean(h) for h in hints]}
+
+
+def level0(path, out_dir):
+    src_dir = os.path.dirname(path)
+    text = open(path, encoding="utf-8").read().splitlines()
+    start = next(i for i, l in enumerate(text) if l.startswith("## 1. "))
+    wanted = ("1.", "2.", "3.", "4.", "9.", "10.", "11.")     # ## kopen die een stap worden
+    sections, cur = [], None
+    for line in text[start:]:
+        m = re.match(r"^(##|###) (.+)$", line)
+        if m and m.group(1) == "##":
+            cur = {"head": m.group(2), "body": []} if m.group(2).startswith(wanted) else None
+            if cur:
+                sections.append(cur)
+        elif m and m.group(2).startswith("Stap "):
+            cur = {"head": m.group(2), "body": []}
+            sections.append(cur)
+        elif cur is not None:
+            cur["body"].append(line)
+    steps = []
+    for s in sections:
+        head = s["head"]
+        body = "\n".join(s["body"])
+        items = [re.sub(r"^- \[ \] ", "", l) for l in s["body"] if l.startswith("- [ ] ")]
+        body = "\n".join(l for l in s["body"] if not l.startswith("- [ ] "))
+        body = re.sub(r"^> \[TE VALIDEREN.*$", "", body, flags=re.M)
+        body = re.sub(r"^\[FOTO TOEVOEGEN.*$", "", body, flags=re.M)
+        body, media = media_of(src_dir, out_dir, body)
+        m = re.match(r"^Stap (\d+) - (.+)$", head)
+        if m:
+            sid, titel = "stap-" + m.group(1), m.group(2)
+        else:
+            titel = re.sub(r"^\d+\. ", "", head)
+            sid = {"Checkpoint - Hardware": "hardware-checkpoint", "Checkpoint - Verbinding": "verbinding-checkpoint",
+                   "Safety check": "safety"}.get(titel, slug(titel))
+        kind = "uitleg"
+        if items:
+            kind = "checklist"
+        if sid in LEVEL0_SAFETY:
+            kind = "veiligheid" if not items else "checklist"
+        event, veilig, meter = LEVEL0_EVENTS.get(sid, (None, False, ()))
+        if sid == "verbinding-checkpoint":
+            meter = ["radio_count", "status", "vbat", "link", "roll", "pitch"]
+        steps.append(step(sid, kind, titel, body, media, event, veilig, meter, items))
+    return {"schema_version": 1, "lesson_id": "level-0", "titel": "Level 0 - Build & Connect",
+            "missie": "Bouw je Crazyflie op, maak verbinding en zorg dat je live informatie van jouw drone op het scherm krijgt.",
+            "steps": steps}
+
+
+def from_steps_json(path, out_dir):
+    src_dir = os.path.dirname(path)
+    d = json.load(open(path, encoding="utf-8"))
+    steps = []
+    for s in d["steps"] + [dict(o, optional=True) for o in d.get("optional", [])]:
+        sid = s["id"]
+        body = s.get("activity") or ""
+        if s.get("progress_items"):
+            body += "\n" + "\n".join("- " + p for p in s["progress_items"])
+        body, media = media_of(src_dir, out_dir, body)
+        items = s.get("checklist") or []
+        kind = "checklist" if items else ("veiligheid" if sid in SAFETY_IDS else "uitleg")
+        event, veilig, meter = STEPS_EVENTS.get(sid, (None, False, ()))
+        titel = re.sub(r"^\d+\. ", "", s.get("heading", sid))
+        steps.append(step(sid, kind, titel, body, media, event, veilig, meter, items,
+                          (s.get("coach") or {}).get("hints", [])))
+    return {"schema_version": 1, "lesson_id": d["lesson_id"], "titel": d.get("core_mission", d["lesson_id"]),
+            "missie": "", "steps": steps}
+
+
+def main():
+    jobs = []
+    for name in sorted(os.listdir(SRC)):
+        folder = os.path.join(SRC, name)
+        if os.path.isfile(os.path.join(folder, "steps.json")):
+            jobs.append((os.path.join(folder, "steps.json"), from_steps_json))
+        elif name.startswith("01 ") and os.path.isfile(os.path.join(folder, "README.md")):
+            jobs.append((os.path.join(folder, "README.md"), level0))
+    ids = {}
+    for path, fn in jobs:
+        lid = "level-0" if fn is level0 else json.load(open(path, encoding="utf-8"))["lesson_id"]
+        out_dir = os.path.join(OUT, lid)
+        shutil.rmtree(out_dir, ignore_errors=True)
+        os.makedirs(out_dir)
+        les = fn(path, out_dir)
+        les["titel"] = clean(les["titel"])
+        # videos: alleen als de README ze noemt is niet nodig; kopieer wat er in assets/video staat
+        for base in (os.path.dirname(path), os.path.join(ALT_SRC, os.path.basename(os.path.dirname(path)))):
+            vdir = os.path.join(base, "assets", "video")
+            if os.path.isdir(vdir):
+                for f in sorted(os.listdir(vdir)):
+                    if f.lower().endswith((".mp4", ".webm")):
+                        os.makedirs(os.path.join(out_dir, "media"), exist_ok=True)
+                        dst = os.path.join(out_dir, "media", f)
+                        if not os.path.exists(dst):
+                            shutil.copy2(os.path.join(vdir, f), dst)
+        if lid == "level-0":
+            for st in les["steps"]:
+                for v in LEVEL0_VIDEOS.get(st["id"], []):
+                    if os.path.isfile(os.path.join(out_dir, "media", v + ".mp4")):
+                        st["media"].append({"type": "video", "src": "media/" + v + ".mp4", "alt": v.replace("-", " ")})
+        with open(os.path.join(out_dir, "les.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(les, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        ids[lid] = [s["id"] for s in les["steps"]]
+        print(f"{lid}: {len(les['steps'])} stappen, {sum(1 for s in les['steps'] if s['event'])} automatisch")
+    lock = os.path.join(OUT, "ids.lock")
+    old = json.load(open(lock, encoding="utf-8")) if os.path.isfile(lock) else {}
+    for lid, lst in ids.items():                       # een ID dat eens bestond blijft in het slot staan
+        old[lid] = sorted(set(old.get(lid, [])) | set(lst))
+    with open(lock, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(old, f, indent=1, sort_keys=True)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main()

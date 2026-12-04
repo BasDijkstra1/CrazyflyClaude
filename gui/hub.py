@@ -48,6 +48,8 @@ class Hub:
         self.check_busy = False
         self._logs = queue.Queue()
         self.log_history = collections.deque(maxlen=200)
+        self._radio_count = 1 if sim else 0
+        self._radio_thread = None
         self.on_config = None      # de webserver zet hier een functie die de nieuwe instellingen naar de browsers stuurt
         for problem in config.LOAD_PROBLEMS:
             self.log(problem, "warn")
@@ -103,6 +105,21 @@ class Hub:
             "ring_effects": deck_info.RING_EFFECTS,
         }
 
+    def radio_count(self):
+        """Aantal Crazyradio's op de usb-poort. In --sim altijd 1. Op de achtergrond ververst (usb lezen duurt even)."""
+        if not self.sim and self._radio_thread is None:
+            def poll():
+                from drivers.crazyflie import dongle_count
+                while True:
+                    try:
+                        self._radio_count = dongle_count()
+                    except Exception:
+                        self._radio_count = 0
+                    time.sleep(1.0)
+            self._radio_thread = threading.Thread(target=poll, daemon=True)
+            self._radio_thread.start()
+        return self._radio_count
+
     def state_message(self):
         return {
             "type": "state",
@@ -110,6 +127,7 @@ class Hub:
             "drones": {n: d.snapshot() for n, d in self.drones.items()},
             "mission": self.mission.snapshot(),
             "scan": self.scan_state,
+            "radio_count": self.radio_count(),
             "check_busy": self.check_busy,
             "gamepad": self.gamepad.snapshot(),
             "logs": self.drain_logs(),

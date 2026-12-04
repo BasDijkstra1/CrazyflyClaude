@@ -30,3 +30,7 @@ Bestand: web/index.html, web/admin.html, web/theme.css, gui/server.py, assets/sh
 #008 | Kleuren voor de assen X/Y/Z bepalen | Status: open
 Omschrijving: De gids legt de kleuren van X, Y en Z niet vast. De huidige rood/groen/blauw (AXIS_COLORS) botst met de rollen stop en veilig; kies kleuren zodra een scherm ze toont en leg ze vast in theme.css.
 Bestand: web/charts.js (regel 4), web/theme.css
+
+#009 | Cursus: gebeurtenisnamen met * en opmerkingen te valideren door docent | Status: open
+Omschrijving: Tabblad Les (0.5) gebruikt voorgestelde gebeurtenisnamen (gui/lesson_events.py) en drempels (2 s stabiel, 10 s doorgaan); de docent moet ze bevestigen. lessons-source/ en cursus/ staan in .gitignore tot de docent toestemming geeft.
+Bestand: gui/lesson_events.py, gui/cursus.py, web/cursus.js, tools/maak_cursus.py

@@ -8,6 +8,7 @@
   <script src="/web/theme.js"></script>
   <link rel="stylesheet" href="/web/theme.css">
   <link rel="stylesheet" href="/web/style.css">
+  <link rel="stylesheet" href="/web/cursus.css">
   <script type="importmap">
     { "imports": {
         "three": "/web/vendor/three.module.js",
@@ -26,6 +27,7 @@
       <span>Crazyfly</span><span class="muted">Coding</span>
     </div>
     <nav class="tabs" aria-label="Weergave">
+      <button data-view="les">Les</button>
       <button data-view="panel" class="active">Panel</button>
       <button data-view="scripts">Scripts</button>
     </nav>
@@ -45,6 +47,8 @@
     <button id="admin-open" class="btn btn-ghost" title="Systeeminstellingen (wachtwoord nodig)">Admin</button>
     <button id="emergency" class="btn btn-stop" title="Alle motoren direct uit en ontarmen. De drones vallen naar beneden.">Noodstop <kbd>Space</kbd></button>
   </header>
+
+  <main class="cur hidden" id="view-les"></main>
 
   <main class="layout" id="view-panel">
     <!-- Links: drones, missie, logboek -->
@@ -506,5 +510,6 @@
   </aside>
   <script type="module" src="/web/app.js"></script>
   <script type="module" src="/web/buzz-panel.js"></script>
+  <script type="module" src="/web/cursus.js"></script>
 </body>
 </html>
