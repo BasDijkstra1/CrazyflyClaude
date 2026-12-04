@@ -10,3 +10,4 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 
 0.5.1 - Lessen staan in de repo en komen mee met bijwerken.
 0.5.2 - Oude lessenfunctie uit het tabblad Scripts gehaald (knop Lessen, lessenlijst, lesweergave, Terug/Verder); lessen staan nu alleen in het Les-paneel. Commando's blijft in Expert.
+0.5.3 - Buzz (figuur, spraakbel en chat) schuift links van het Les-paneel als dat open is; gedeelde breedte --les-w.

@@ -159,7 +159,10 @@ function placeChat() {
   // Handleiding open? Dan staat de chat links ervan, anders tegen de rechterrand.
   const manual = $('manual-panel');
   const open = manual && !manual.classList.contains('hidden');
-  $('buzz-chat').style.right = open ? manual.offsetWidth + 'px' : '0px';
+  // Het Les-paneel staat ook rechts: Buzz en de chat schuiven er links van, ook onder 1100 px waar het over de inhoud ligt
+  const les = $('les-panel');
+  const lesW = les && !les.classList.contains('hidden') ? les.offsetWidth : 0;
+  $('buzz-chat').style.right = Math.max(open ? manual.offsetWidth : 0, lesW) + 'px';
   fitStage();
 }
 
@@ -171,7 +174,7 @@ function fitStage() {
   const covered = el => (el && !el.classList.contains('hidden')) ? innerWidth - el.getBoundingClientRect().left : 0;
   // In het tabblad Scripts staan de lessen rechts, met de knoppen Terug en Verder onderaan: daar blijft Buzz vandaan
   const lessons = $('view-scripts') && !$('view-scripts').classList.contains('hidden') ? covered($('sc-lessons')) : 0;
-  const width = Math.max(covered($('manual-panel')), covered($('buzz-chat')), lessons);
+  const width = Math.max(covered($('manual-panel')), covered($('buzz-chat')), lessons, covered($('les-panel')));
   stage.style.right = Math.max(0, width) + 'px';
   // De dock (figuurtje en spraakbel) schuift mee, zodat hij de knoppen van het lessenpaneel niet afdekt
   const dock = $('buzz-dock');
@@ -187,6 +190,11 @@ function fitStage() {
 // Tabblad of lessenpaneel verandert: Buzz past zijn ruimte aan
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setTimeout(fitStage, 80)));
 $('les-collapse')?.addEventListener('click', () => setTimeout(fitStage, 80));
+// Het Les-paneel (rechts) opent of sluit: Buzz en de chat schuiven mee
+if ($('les-panel')) {
+  new MutationObserver(placeChat).observe($('les-panel'), { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', placeChat);
+}
 
 function openChat(open) {
   $('buzz-chat').classList.toggle('hidden', !open);
