@@ -347,12 +347,17 @@ function sceneMenu(buzz) {
 // de chatknop blijft werken. Alles hier gebeurt vanaf onze eigen pagina: dcc-buzz zelf is niet aangepast.
 function applyQuiet() { bridge?.setQuiet(flightQuiet || docked); }
 
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(res => setTimeout(res, reduced() ? 0 : ms));
+
+// Het huisje: luik open (open) en Buzz erin met alleen oogjes en propellers boven de rand (in)
 function paintStation() {
   const st = $('buzz-station');
   if (!st) return;
   st.classList.toggle('in', docked);
+  st.classList.toggle('open', docked);
   st.setAttribute('aria-pressed', String(docked));
-  st.title = docked ? 'Buzz rust in zijn dock. Klik om hem eruit te halen (Alt+B).' : 'Buzz naar zijn dock sturen (Alt+B, of lang indrukken op Buzz).';
+  st.title = docked ? 'Buzz rust in zijn huisje. Klik om hem eruit te halen (Alt+B).' : 'Buzz naar zijn huisje sturen (Alt+B, of lang indrukken op Buzz).';
 }
 
 function saveDocked() { try { localStorage.setItem(DOCK_KEY, docked ? '1' : '0'); } catch (_) { /* geen opslag: dan niet onthouden */ } }
@@ -370,22 +375,31 @@ async function setDocked(on) {
   if (!bridge || docked === on) return;
   docked = on;
   saveDocked();
-  paintStation();
-  const buzz = $('buzz'), dock = $('buzz-dock');
+  const buzz = $('buzz'), dock = $('buzz-dock'), st = $('buzz-station');
+  st.setAttribute('aria-pressed', String(on));
   if (on) {
     openQuick(false);
     applyQuiet();                                   // geen spraak, geen scenes meer
-    const r = $('buzz-station')?.getBoundingClientRect();
-    if (r && buzz.flyTo) {                          // eerst naar het dock vliegen; lukt dat niet, dan verdwijnt hij gewoon
-      await Promise.race([Promise.resolve(buzz.flyTo({ x: r.left + r.width / 2, y: r.bottom })).catch(() => {}), new Promise(res => setTimeout(res, 1200))]);
+    st.classList.add('open');                       // luik gaat open
+    const r = st.getBoundingClientRect();
+    if (!reduced() && buzz.flyTo) {                 // zichtbaar naar het huisje vliegen (x, y op het scherm); lukt dat niet, dan na 1,2 s toch
+      await Promise.race([Promise.resolve(buzz.flyTo({ x: r.left + r.width / 2, y: r.top })).catch(() => {}), wait(1200)]);
     }
-    if (docked) dock.classList.add('docked');
+    if (!docked) return;                            // intussen weer uit het huisje gehaald
+    dock.classList.add('docked');                   // het echte figuurtje verdwijnt; het huisje toont oogjes en propellers
+    st.classList.add('in');
   } else {
+    st.classList.remove('in');                      // oogjes zakken weg
+    await wait(350);
+    if (docked) return;
     dock.classList.remove('docked');
     applyQuiet();
     safeCall(() => buzz.wakeUp());
-    safeCall(() => { void buzz.flyTo({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }).catch(() => {}); });
+    if (!reduced()) safeCall(() => { void buzz.flyTo({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }).catch(() => {}); });
+    await wait(700);
+    if (!docked) st.classList.remove('open');       // luik dicht als Buzz weg is
   }
+  paintStation();
 }
 
 function setupDock(buzz) {

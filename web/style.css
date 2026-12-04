@@ -432,9 +432,20 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 .buzz-dock > * { pointer-events: auto; }
 .buzz-dock buzz-assistant { width: 170px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .buzz-dock.docked buzz-assistant { display: none; }   /* Buzz rust in zijn dock (bovenbalk) */
-.station { gap: 6px; }
-.station-slot { width: 12px; height: 12px; border-radius: var(--r-round); border: 1.5px solid var(--border-strong); background: none; }
-.station.in .station-slot { background: var(--buzz); border-color: var(--buzz); }
+/* Het huisje van Buzz: luik (lid) klapt open, Buzz zakt erin; alleen propeller en oogjes steken boven de voorkant uit */
+.station { padding: 0 8px; }
+.house { position: relative; display: block; width: 30px; height: 26px; }
+.house-wall { position: absolute; left: 2px; right: 2px; top: 9px; bottom: 0; background: var(--panel-2); border: 1.5px solid var(--border-strong); border-bottom: 0; border-radius: 2px 2px 0 0; }
+.peek { position: absolute; left: 50%; bottom: 10px; width: 14px; margin-left: -7px; display: flex; flex-direction: column; align-items: center; transform: translateY(120%); transition: transform .3s ease; }
+.station.in .peek { transform: none; }
+.peek .prop { width: 12px; height: 2px; border-radius: 1px; background: var(--muted); margin-bottom: 1px; }
+.peek .head { width: 14px; height: 10px; border-radius: 5px 5px 2px 2px; background: var(--border-strong); border: 1px solid var(--muted); display: flex; justify-content: center; gap: 3px; padding-top: 2px; box-sizing: border-box; }
+.peek .head b { width: 3px; height: 3px; border-radius: var(--r-round); background: var(--text); }
+.house-front { position: absolute; left: 2px; right: 2px; bottom: 0; height: 13px; background: var(--panel-2); border: 1.5px solid var(--border-strong); border-radius: 0 0 2px 2px; }
+.house-lid { position: absolute; left: 14px; width: 14px; top: 6px; height: 3px; border-radius: 1px; background: var(--border-strong); transform-origin: right bottom; transition: transform .3s ease; }
+.station.open .house-lid { transform: rotate(72deg); }
+.station.in .house-wall, .station.in .house-front { border-color: var(--buzz); }
+@media (prefers-reduced-motion: reduce) { .peek, .house-lid { transition: none; } }
 .buzz-modebar { flex-wrap: wrap; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: var(--fs-12); color: var(--muted); }
 .buzz-quick { position: fixed; left: 0; top: 0; z-index: 57; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); }
 .buzz-quick input:not([type=checkbox]) { width: 250px; height: 28px; padding: 0 8px; border-radius: var(--r-6); border: 1px solid var(--border-strong); background: var(--panel-2); outline: none; }
