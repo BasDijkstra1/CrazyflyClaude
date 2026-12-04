@@ -1,3 +1,4 @@
+import { sfx } from './sfx.js';
 // Buzz in het paneel.
 //  - Snelle vraag: klik op Buzz rechtsonder, typ je vraag; het antwoord komt in de tekstballon.
 //  - Chat met Buzz: knop bovenin (links naast Handleiding) opent een apart chatvenster
@@ -416,6 +417,7 @@ async function setDocked(on) {
     openQuick(false);
     applyQuiet();                                   // geen spraak, geen scenes meer
     st.classList.add('open');                       // luik gaat open
+    sfx.play('buzz_vlieg');
     if (!reduced()) {
       const end = await reach(buzz, houseSpot()).catch(() => null);
       scaleBuzz(buzz, TINY, FLY_MS);                // onderweg geleidelijk kleiner
@@ -425,6 +427,7 @@ async function setDocked(on) {
     dock.classList.add('docked');                   // het echte figuurtje is weg (onzichtbaar); het huisje toont oogjes en propeller
     scaleBuzz(buzz, TINY, 0);
     st.classList.add('in');
+    sfx.play('buzz_dock');
   } else {
     st.classList.remove('in');                      // oogjes zakken weg
     await wait(300);
@@ -436,6 +439,7 @@ async function setDocked(on) {
     scaleBuzz(buzz, 1, reduced() ? 0 : GROW_MS);
     await wait(GROW_MS + 50);
     buzz.style.transition = ''; buzz.style.scale = ''; buzz.style.transformOrigin = '';
+    sfx.play('buzz_vlieg');
     await fly({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }, reduced() ? 0 : FLY_MS);
     await wait(200);
     if (!docked) st.classList.remove('open');       // luik dicht: het huisje is leeg
@@ -475,6 +479,7 @@ function hintClose() {
 }
 async function hintShow(d) {
   const buzz = $('buzz');
+  if (d.fly && d.selector) sfx.play('buzz_vlieg');
   hintOpen = true;
   if (d.fly && d.selector) {
     const el = document.querySelector(d.selector), r = el && el.getBoundingClientRect();
@@ -486,6 +491,7 @@ async function hintShow(d) {
     }
   }
   if (!hintOpen || docked) return;
+  sfx.play('buzz_hint');
   buzz.speak(d.text, { proactive: true, duration: readTime(d.text), avoid: AVOID() });
   clearTimeout(hintTimer);
   hintTimer = setTimeout(hintClose, readTime(d.text) + 1500);

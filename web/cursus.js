@@ -1,6 +1,12 @@
 // Zijpaneel "Les": interactieve cursus uit cursus/<les>/les.json (zie gui/cursus.py, tools/maak_cursus.py).
 // Een les start nooit motoren of een vlucht: dit scherm meet en toont alleen. Alle tekst gaat via textContent.
+import { sfx } from './sfx.js';
 const root = document.getElementById('les-panel');
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VERBINDING = ['usb_detected', 'assigned_drone_connected', 'telemetry_received'];
+const prevHold = {};
+const popAt = {};          // stapnummer -> tijdstip waarop het vinkje groeit
+let playedTick = false;    // hoogstens één verbindingsgeluid per tik
 const MOVE_DEG = 5, HOLD_MS = 4000, DROP_MS = 1500, LIVE = ['connected', 'flying', 'mission', 'testing'];
 
 let data = { lessen: [], events: {}, stable_s: 2, auto_next_s: 10 };
@@ -157,7 +163,21 @@ async function save(l, s, st) {
   patch();
 }
 
-function done(l, s) { stay = false; doneAt = performance.now(); return save(l, s, 'gedaan'); }
+function done(l, s) {
+  stay = false; doneAt = performance.now();
+  const p = save(l, s, 'gedaan');                       // de voortgang is meteen bijgewerkt, het opslaan volgt
+  const i = l.steps.indexOf(s);
+  if (!reducedMotion()) popAt[l.lesson_id + '/' + i] = performance.now();
+  if (l.steps.every(x => settled(l, x))) { sfx.play('les_klaar'); finEffect(); }
+  else sfx.play(handmatig(s) ? 'checklist_ok' : 'stap_klaar');
+  return p;
+}
+
+function finEffect() {                                  // kort effect in het paneel als de les af is
+  if (reducedMotion() || !root) return;
+  root.classList.add('cur-fin');
+  setTimeout(() => root.classList.remove('cur-fin'), 1400);
+}
 
 function go(n) {
   const l = lesson();
@@ -175,6 +195,7 @@ function firstBlocked(l) {
 
 // Elke state-tik: stap afvinken na STABLE_S, wegvallen van een toestand ongeldig maken, daarna eventueel doorgaan.
 function tick() {
+  playedTick = false;
   const l = lesson();
   if (!l || sim === null || !S) return;
   const now = performance.now();
@@ -186,12 +207,18 @@ function tick() {
     if (status(l, s) === 'gedaan' && data.events[s.event] && !manual.has(l.lesson_id + '/' + s.id) && !ok && now - dropSince[key] > DROP_MS) {
       save(l, s, null);                                  // usb eruit, verbinding weg: de stap geldt niet meer
       msg = 'Een eerdere stap is niet meer geldig: de verbinding is weggevallen.';
+      if (!playedTick) { playedTick = true; sfx.play('verbinding_weg'); }
     }
   }
   const s = stepOf(l, si);
+  if (s && s.event && !handmatig(s) && !status(l, s) && VERBINDING.includes(s.event)) {       // verbinding gelukt of verloren in een lopende stap
+    const hv = holds(s.event), pv = prevHold[s.id];
+    if (pv !== undefined && hv !== pv && !playedTick) { playedTick = true; sfx.play(hv ? 'verbonden' : 'verbinding_weg'); }
+    prevHold[s.id] = hv;
+  }
   if (s && s.event && !handmatig(s) && !status(l, s) && since[mode() + s.event] && now - since[mode() + s.event] >= data.stable_s * 1000) done(l, s);
   if (s && s.veilig_doorgaan && status(l, s) === 'gedaan' && !stay && doneAt && now - doneAt >= data.auto_next_s * 1000
-      && si < l.steps.length - 1 && holds(s.event)) go(si + 1);
+      && si < l.steps.length - 1 && holds(s.event)) { sfx.play('auto_door'); go(si + 1); }
   if (s) hintTick(l, s, now);
   patch();
 }
@@ -317,7 +344,8 @@ function patch() {
   const first = firstBlocked(l);
   l.steps.forEach((x, i) => {
     const b = R.rail[i], xs = status(l, x);
-    const cls = 'cur-dot' + (i === si ? ' current' : '') + (xs === 'gedaan' ? ' done' : xs === 'overgeslagen' ? ' skipped' : '');
+    const pop = xs === 'gedaan' && performance.now() - (popAt[l.lesson_id + '/' + i] || -1e9) < 600;
+    const cls = 'cur-dot' + (i === si ? ' current' : '') + (xs === 'gedaan' ? ' done' : xs === 'overgeslagen' ? ' skipped' : '') + (pop ? ' pop' : '');
     if (b.className !== cls) b.className = cls;
     setText(b, xs === 'gedaan' ? '✓' : '');
     setDisabled(b, i > first);
@@ -455,8 +483,11 @@ function init() {
   R.list = h('div', { class: 'cur-list' });
   R.les = h('div', { class: 'cur-les' }, R.side, R.main);
   R.back = h('button', { class: 'btn btn-ghost btn-sm hidden', 'aria-label': 'Terug naar de lijst met lessen', title: 'Terug naar de lessen', onclick: () => { setView('list'); patch(); } }, '←');
+  R.snd = h('button', { class: 'btn btn-ghost btn-sm', onclick: () => { sfx.setEnabled(!sfx.enabled); paintSnd(); if (sfx.enabled) sfx.play('checklist_ok'); } });
+  const paintSnd = () => { R.snd.textContent = sfx.enabled ? '🔊' : '🔇'; R.snd.title = sfx.enabled ? 'Geluid uitzetten' : 'Geluid aanzetten'; R.snd.setAttribute('aria-label', R.snd.title); R.snd.setAttribute('aria-pressed', String(sfx.enabled)); };
+  paintSnd();
   root.replaceChildren(
-    h('div', { class: 'cur-head' }, R.back, h('span', { class: 'cur-title' }, 'Les'), R.badge,
+    h('div', { class: 'cur-head' }, R.back, h('span', { class: 'cur-title' }, 'Les'), R.badge, R.snd,
       h('button', { class: 'btn btn-ghost btn-sm', 'aria-label': 'Sluit het lespaneel', onclick: () => setOpen(false) }, '✕')),
     R.list, R.les);
   ['pointerdown', 'keydown'].forEach(t => root.addEventListener(t, () => hintReset(false)));   // activiteit in het paneel: teller opnieuw
