@@ -29,7 +29,7 @@ button, input { font: inherit; color: inherit; }
 /* ---------- layout ---------- */
 .layout {
   display: grid; grid-template-columns: var(--layout-cols); grid-template-areas: var(--layout-areas); grid-template-rows: var(--layout-rows);
-  height: calc(100vh - var(--topbar-h));
+  height: calc(100vh - var(--topbar-h) - var(--accu-h, 0px));
 }
 .sidebar, .inspector { display: flex; flex-direction: column; overflow-y: auto; }
 .sidebar { grid-area: sidebar; border-right: 1px solid var(--border); }
@@ -338,7 +338,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .topbar .btn-manual { color: var(--text); }
 
 /* ---------- scripts ---------- */
-.scripts { display: grid; grid-template-columns: var(--scripts-cols); grid-template-areas: var(--scripts-areas); grid-template-rows: var(--scripts-rows); height: calc(100vh - var(--topbar-h)); }
+.scripts { display: grid; grid-template-columns: var(--scripts-cols); grid-template-areas: var(--scripts-areas); grid-template-rows: var(--scripts-rows); height: calc(100vh - var(--topbar-h) - var(--accu-h, 0px)); }
 /* zonder het paneel rechts (andere modi dan Expert) krijgt de editor de ruimte */
 .scripts.no-side { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "side main"; }
 .scripts.les-small { grid-template-columns: var(--scripts-cols-small); grid-template-rows: var(--scripts-rows-small); }

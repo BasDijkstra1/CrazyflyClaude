@@ -19,3 +19,6 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 0.7.0 - Hulphints in het Les-paneel: duurt een stap te lang (30/90/180 s, ?hintsnel=1 voor test), dan vliegt Buzz naar een plek die kan helpen; zonder Buzz toont het paneel de tip met een rand om het doel; in het dock geen hint; veiligheid/checklist alleen een herinnering. buzz_hints in les.json, doelen en standaardhints in gui/lesson_events.py, controle in check_lessen.py.
 0.7.1 - Hints uit de bronstappen vervallen; eigen hints per stap in tools/eigen_hints.json (vóór de standaardhints); check_lessen faalt op "Studio" in een hinttekst en op een onbekende stap in eigen_hints.json.
 0.8.0 - Geluidjes (Web Audio, web/sfx.js) en visuele feedback in het Les-paneel en bij Buzz: stap klaar, automatisch door, checklist, verbinding, hint, Buzz vliegt en dockt, les klaar; luidspreker-knop in de kop (standaard aan, laag volume, bewaard); vinkje groeit en de les licht kort op; niet bij reduced motion.
+
+## 0.8.2
+0.8.2 - Waarschuwing voor een lege accu: een band onder de bovenbalk bij minder dan 5% (bijna leeg) en bij 1% of lager (leeg, met laadstation), per drone, sluitbaar, terug bij verslechtering, verdwijnt boven 7%; geen geluid en geen actie op de drone; simulatie-optie "Accu 4%".

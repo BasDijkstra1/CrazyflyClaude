@@ -7,6 +7,7 @@ import { Spark, AXIS_COLORS } from './charts.js';
 import { initPanels, startReplay, stopReplay, onGamepad } from './panels.js';
 import { initScripts, onScriptMessage } from './scripts.js';
 import { loadMode } from './mode.js';
+import { feedBatteryWarning } from './accuwaarschuwing.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
 const $ = id => document.getElementById(id);
@@ -144,6 +145,7 @@ function buildCards() {
         <select class="select select-sm hidden" data-ref="fail" title="Alleen in de simulatie: doe een storing na en kijk welke melding het paneel geeft">
           <option value="">Storing nadoen…</option>
           <option value="link">Verbinding valt weg</option>
+          <option value="low">Accu 4% (waarschuwing)</option>
           <option value="battery">Accu bijna leeg</option>
           <option value="floor">Vloer slecht zichtbaar</option>
           <option value="front">Obstakel voor (5 s)</option>
@@ -234,6 +236,12 @@ function onState(msg) {
     }
     renderCard(name, t);
   }
+  const accu = {};                                      // alleen een waarschuwing op het scherm
+  for (const [name, t] of Object.entries(msg.drones)) {
+    const v = t.vbat_avg || t.vbat;
+    accu[name] = { live: LIVE.includes(t.status) && !!v, pct: battPct(v) * 100 };
+  }
+  feedBatteryWarning(accu);
   renderSelected();
   renderMission(msg.mission);
   msg.logs.forEach(e => { addLog(e); if (e.popup) notify(e.text, e.level); });

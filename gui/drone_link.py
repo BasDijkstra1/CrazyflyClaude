@@ -673,7 +673,9 @@ class DroneLink:
             return
         self.hub.log(f"{self.name}: storing nagedaan: {sim_driver.FAULTS[kind]}", "warn", popup=False)
         sim_driver.apply_fault(self.scf.body, kind)
-        if kind == "battery":
+        if kind == "low":
+            self._vbat_avg = 3.58
+        elif kind == "battery":
             self._vbat_avg = config.BATTERY_MIN - 0.08   # anders duurt het even voor het gemiddelde zakt
         elif kind == "reset":
             self._vbat_avg = 0.0

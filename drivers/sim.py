@@ -389,6 +389,7 @@ HAND_RAMP = 0.6    # s: zo lang doet de hand erover om onder de drone te komen (
 FAULTS = {
     # naam: tekst in het logboek
     "link": "verbinding valt weg",
+    "low": "accu op ongeveer 4%",
     "battery": "accu bijna leeg",
     "floor": "Flow deck ziet de vloer slecht",
     "front": "obstakel vlak voor de drone (5 s)",
@@ -403,7 +404,9 @@ def apply_fault(body, kind):
     """Doet een storing na op een nepdrone, zodat je de melding van het paneel kunt zien."""
     now = time.time()
     with body.lock:
-        if kind == "battery":
+        if kind == "low":
+            body.vbat = 3.58
+        elif kind == "battery":
             body.vbat = config.BATTERY_MIN - 0.08
         elif kind == "floor":
             body.override["motion.squal"] = 5
