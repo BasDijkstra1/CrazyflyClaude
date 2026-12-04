@@ -31,6 +31,4 @@ venv/
 # Lokale Claude Code-instellingen
 .claude/settings.local.json
 
-# Cursusbestanden van de docent en de daaruit gemaakte cursus/: mag eruit zodra de docent toestemming geeft
-lessons-source/
-cursus/
+

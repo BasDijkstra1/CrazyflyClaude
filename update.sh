@@ -20,11 +20,12 @@ fi
 REPO="${CF_REPO:-https://github.com/BasDijkstra1/CrazyflyClaude.git}"     # CF_REPO: andere bron (alleen voor tests)
 BRANCH="main"           # ./update.sh dev haalt de branch dev op
 FROM_PANEL=0            # --from-panel: aangeroepen door de adminknop; geen sudo nodig, het paneel herstart zichzelf
-for arg in "$@"; do
-    case "$arg" in
+while [ $# -gt 0 ]; do
+    case "$1" in
         --from-panel) FROM_PANEL=1 ;;
-        *) BRANCH="$arg" ;;
+        *) BRANCH="$1" ;;
     esac
+    shift
 done
 
 if ! command -v git >/dev/null 2>&1; then

@@ -7,3 +7,5 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 0.3.1 - README bijgewerkt (naam, versie, starten, thema's, bronvermelding).
 0.4 - Installatie en update wijzen naar CrazyflyClaude; naam "Crazyfly Coding" (map ~/CrazyflyCoding, service crazyfly-coding); nieuwe_laptop.sh stapt veilig over van de oude installatie (back-up, bevestiging, --droogloop, --ja).
 0.5.0 - Interactieve lessen in een zijpaneel (knop "Les" in de bovenbalk): automatische stappen vanuit echte gebeurtenissen, checklist met handmatige controle, voortgang lokaal opgeslagen (data/lessen_voortgang.json) en weg bij de Admin-reset.
+
+0.5.1 - Lessen staan in de repo en komen mee met bijwerken.

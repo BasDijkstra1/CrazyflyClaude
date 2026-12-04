@@ -26,13 +26,14 @@ REPO="https://github.com/BasDijkstra1/CrazyflyClaude.git"
 BRANCH="main"
 JA=0
 DROOG=0
-for arg in "$@"; do
-    case "$arg" in
+while [ $# -gt 0 ]; do
+    case "$1" in
         --ja) JA=1 ;;
         --droogloop) DROOG=1 ;;
-        -*) echo "Onbekende optie: $arg (kan: --ja, --droogloop)" >&2; exit 1 ;;
-        *) BRANCH="$arg" ;;
+        -*) echo "Onbekende optie: $1 (kan: --ja, --droogloop)" >&2; exit 1 ;;
+        *) BRANCH="$1" ;;
     esac
+    shift
 done
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -103,7 +104,7 @@ poort_bezet() { ss -ltn 2>/dev/null | awk '{print $4}' | grep -Eq '[:.]8080$'; }
 # Wat bewaard moet blijven: alles wat niet in git staat. Eén relatief pad per regel.
 backup_items() {
     local i
-    for i in settings.json admin.json deploy/admin_preset.json data scripts; do
+    for i in settings.json admin.json deploy/admin_preset.json data scripts cursus; do
         if [ -e "$OLD_DIR/$i" ]; then echo "$i"; fi
     done
     if [ -d "$OLD_DIR/external" ]; then

@@ -1,0 +1,111 @@
+{
+ "schema_version": 1,
+ "lesson_id": "level-5",
+ "titel": "A to B",
+ "missie": "",
+ "steps": [
+  {
+   "id": "setup",
+   "kind": "uitleg",
+   "titel": "Stap 1 - Begrijp de opstelling (5 min)",
+   "tekst": "Teken bekende omweg en states.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Waar moet de robot stoppen?",
+    "Is er een bevestigde omweg?"
+   ]
+  },
+  {
+   "id": "conditions",
+   "kind": "uitleg",
+   "titel": "Stap 2 - Kies met meerdere voorwaarden (7 min)",
+   "tekst": "Test voorwaarden en ontbrekende data.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke voorwaarde wordt eerst bekeken?",
+    "Wanneer zijn beide voorwaarden waar?"
+   ]
+  },
+  {
+   "id": "states",
+   "kind": "uitleg",
+   "titel": "Stap 3 - Deel de missie op (7 min)",
+   "tekst": "Lees starter en doorloop states.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke state komt na detectie?",
+    "Wat moet gelden om door te gaan?"
+   ]
+  },
+  {
+   "id": "test",
+   "kind": "uitleg",
+   "titel": "Stap 4 - Test en vergelijk (6 min)",
+   "tekst": "Test normale en geblokkeerde route.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "In welke state blijft de robot staan?",
+    "Is stoppen hier een fout of gewenst gedrag?"
+   ]
+  },
+  {
+   "id": "mission",
+   "kind": "uitleg",
+   "titel": "Core Mission - A to B (10 min)",
+   "tekst": "Pas regel aan, bereik B in sim en test afbreken.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke regel wil je wijzigen?",
+    "Test eerst met geblokkeerde route."
+   ]
+  },
+  {
+   "id": "choose",
+   "kind": "uitleg",
+   "titel": "Extra Challenge - Kies links of rechts",
+   "tekst": "",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Zijn er twee bevestigde routes of alleen twee meetwaarden?"
+   ]
+  },
+  {
+   "id": "two",
+   "kind": "uitleg",
+   "titel": "Advanced Challenge - Two Obstacles",
+   "tekst": "",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Wanneer mag de robot terug naar de vorige state?"
+   ]
+  }
+ ]
+}

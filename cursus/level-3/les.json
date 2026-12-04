@@ -1,0 +1,111 @@
+{
+ "schema_version": 1,
+ "lesson_id": "level-3",
+ "titel": "Sensor Detective",
+ "missie": "",
+ "steps": [
+  {
+   "id": "directions",
+   "kind": "uitleg",
+   "titel": "Stap 1 - Leer de vijf richtingen kennen (5 min)",
+   "tekst": "Wijs richtingen aan en bekijk fictieve of stationaire metingen.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Waar is de voorkant?",
+    "Welke sensor wijst omhoog?"
+   ]
+  },
+  {
+   "id": "read",
+   "kind": "uitleg",
+   "titel": "Stap 2 - Lees een waarde met Python (7 min)",
+   "tekst": "Gebruik print en verander een voorbeeldwaarde.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Wat schrijft print in de console?",
+    "Hoeveel centimeter is een halve meter?"
+   ]
+  },
+  {
+   "id": "multiple",
+   "kind": "uitleg",
+   "titel": "Stap 3 - Meet in meerdere richtingen (7 min)",
+   "tekst": "Voeg een consolelabel toe.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke sensornaam staat tussen aanhalingstekens?",
+    "Welke waarde verandert als het object wordt verplaatst?"
+   ]
+  },
+  {
+   "id": "missing",
+   "kind": "uitleg",
+   "titel": "Stap 4 - Niet iedere meting is perfect (5 min)",
+   "tekst": "Vergelijk metingen en herken None.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Is None een getal?",
+    "Een sensor kan geen bruikbare terugmelding krijgen."
+   ]
+  },
+  {
+   "id": "detective",
+   "kind": "uitleg",
+   "titel": "Core Mission - Sensor Detective (6 min)",
+   "tekst": "Herken objectrichtingen via dashboard/console.",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke waarde verandert ten opzichte van de vorige?",
+    "Benoem onzekerheid wanneer de data niet genoeg zeggen."
+   ]
+  },
+  {
+   "id": "compare",
+   "kind": "uitleg",
+   "titel": "Extra Challenge - Vergelijk afstanden",
+   "tekst": "",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Wat betekent het teken van het verschil?"
+   ]
+  },
+  {
+   "id": "free-space",
+   "kind": "uitleg",
+   "titel": "Advanced Challenge - Waar is de meeste ruimte?",
+   "tekst": "",
+   "media": [],
+   "event": null,
+   "veilig_doorgaan": false,
+   "meter": [],
+   "items": [],
+   "hints": [
+    "Welke meting ontbreekt en waarom is dat belangrijk?"
+   ]
+  }
+ ]
+}

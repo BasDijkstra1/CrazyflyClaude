@@ -2,7 +2,7 @@
 """
 Controleert cursus/<les>/les.json. Draait ook in de build. Geen afhankelijkheden.
 
-    python tools/check_lessen.py        (exit 1 bij fouten)
+    python tools/check_lessen.py [map]  (exit 1 bij fouten; standaard cursus/)
 
 Controles: geldige JSON en schema, unieke en stabiele stap-ID's (cursus/ids.lock), bestaande media met een
 toegestane extensie, alleen gebeurtenissen uit gui/lesson_events.py, geen onbekende velden, geen uitvoerbare
@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from gui import lesson_events as ev  # noqa: E402
 
-CURSUS = os.path.join(ROOT, "cursus")
+CURSUS = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "cursus")   # optioneel: een andere map
 LES_KEYS = {"schema_version", "lesson_id", "titel", "missie", "steps"}
 STEP_KEYS = {"id", "kind", "titel", "tekst", "media", "event", "veilig_doorgaan", "meter", "items", "hints"}
 MEDIA_KEYS = {"type", "src", "alt"}

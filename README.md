@@ -24,6 +24,10 @@ Het paneel heeft twee thema's: **donker** (standaard) en het lichte **Saxion-the
 knop ◐ (**Licht of donker**) rechtsboven wissel je; de keuze wordt in de browser onthouden.
 De stijl staat beschreven in [docs/Visual Style Guide.md](docs/Visual%20Style%20Guide.md).
 
+## Lessen
+
+Lessen (`cursus/`) staan in de repository en komen mee met bijwerken. Een nieuwe lesversie: vervang `lessons-source/`, draai `python tools/maak_cursus.py` en push.
+
 ## Nieuwe laptop in één keer
 
 Op een kale Ubuntu 24.04-laptop, in een terminal:
