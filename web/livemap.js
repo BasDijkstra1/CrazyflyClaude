@@ -105,7 +105,7 @@ export class LiveMap {
 
     // Raster per 0,5 m, labels per meter
     ctx.lineWidth = 1;
-    ctx.font = `${themeColor('--cv-fs-2', '10px')} ${themeColor('--canvas-mono', 'ui-monospace, monospace')}`;
+    ctx.font = '10px ui-monospace, monospace';
     ctx.fillStyle = themeColor('--faint', '#5c6068');
     for (let x = Math.ceil(this.min[0] * 2) / 2; x <= this.max[0]; x += 0.5) {
       const [px] = this._px(x, 0);
@@ -177,7 +177,7 @@ export class LiveMap {
       ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 7); ctx.lineTo(-3, 0); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
       ctx.restore();
       ctx.fillStyle = themeColor('--text', '#f7f8f8');
-      ctx.font = `600 ${themeColor('--cv-fs-3', '11px')} ${themeColor('--canvas-font', 'Inter, system-ui, sans-serif')}`;
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
       ctx.fillText(name, px + 10, py - 10);
     }
   }

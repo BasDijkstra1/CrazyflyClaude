@@ -34,7 +34,6 @@ STYLE = """
   --bg: #ffffff; --panel: #ffffff; --panel-2: #efeee9; --border: #c6c5bf; --border-strong: #c6c5bf;
   --text: #1a1a1a; --muted: #5a5a55; --faint: #5a5a55; --accent: #009c82; --accent-hi: #00705d; --link: #1a1a1a;
   --warn-bg: rgba(255,221,0,.25); --warn: #1a1a1a;
-  --font: Arial, Helvetica, sans-serif; --mono: Consolas, "Courier New", monospace;
   color-scheme: light;
 }
 * { box-sizing: border-box; }

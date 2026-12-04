@@ -1,18 +1,39 @@
-Dit is versie 0.1, gebaseerd op het originele project CrazyflieDroneCoding (https://github.com/BasDijkstra1/CrazyflieDroneCoding).
+# Control Panel (Crazyflie) - versie 0.3.1
 
-# Control Panel (Crazyflie)
+Eén centraal paneel voor de Crazyflie. In de browser (op dezelfde computer) bedien je de
+drones, breng je een kamer in kaart, schrijf je Python-scripts en stel je alles in. Met
+nepdrones (`--sim`) probeer je alles zonder drone. Repository:
+https://github.com/BasDijkstra1/CrazyflyClaude
 
-Eén centraal paneel voor de Crazyflie, draaiend op Ubuntu. In de browser (op dezelfde
-computer) bedien je de drones, breng je een kamer in kaart, schrijf je Python-scripts en
-stel je alles in.
+## Starten
+
+```
+python -m pip install -r requirements.txt   # één keer
+python start_interface.py --sim             # zonder drone (nepdrones)
+python start_interface.py                   # met drones (Crazyradio nodig)
+```
+
+Op Windows kan ook met dubbelklikken: `start.bat` (met drones) of `start_simulatie.bat`
+(zonder drones). `start.bat` installeert de pakketten zelf als ze ontbreken. De browser
+opent vanzelf op **http://localhost:8080** (de poort staat in Admin). Ctrl+C in het venster
+laat alle drones landen en sluit de verbindingen. Ubuntu: zie hieronder.
+
+## Thema's
+
+Het paneel heeft twee thema's: **donker** (standaard) en het lichte **Saxion-thema**. Met de
+knop ◐ (**Licht of donker**) rechtsboven wissel je; de keuze wordt in de browser onthouden.
+De stijl staat beschreven in [docs/Visual Style Guide.md](docs/Visual%20Style%20Guide.md).
 
 ## Nieuwe laptop in één keer
 
 Op een kale Ubuntu 24.04-laptop, in een terminal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflieDroneCoding/main/nieuwe_laptop.sh | bash
+curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/nieuwe_laptop.sh | bash
 ```
+
+Let op: `nieuwe_laptop.sh` en `laptop_bijwerken.sh` halen de code nog bij het originele project
+op (issue #005 in `issues.txt`).
 
 Met `| bash -s dev` krijg je de testversie. Het script haalt de repository op naar
 `~/CrazyflieDroneCoding` en draait `install_ubuntu.sh --service`: pakketten, Python-omgeving,
@@ -22,7 +43,7 @@ Daarna één keer herstarten. Duurt het lang, dan is het meestal het taalmodel (
 ## Installeren en starten op Ubuntu (22.04 of nieuwer)
 
 ```bash
-cd crazyflie_mapping
+cd CrazyflyClaude
 ./install_ubuntu.sh              # pakketten, .venv, Crazyradio en iconen
 ./start.sh --sim                 # proberen met nepdrones
 ./start.sh                       # met echte drones
@@ -69,8 +90,8 @@ Wat de installatie met `--service` regelt:
 De software staat in een git-repository. Op elke laptop:
 
 ```bash
-git clone <adres-van-de-repository> crazyflie_mapping
-cd crazyflie_mapping
+git clone https://github.com/BasDijkstra1/CrazyflyClaude.git
+cd CrazyflyClaude
 ./install_ubuntu.sh --service
 ```
 Later updaten gaat met `./update.sh` (of het icoon **Control Panel updaten**): het haalt de nieuwste
@@ -81,9 +102,9 @@ sudo en mag niet tijdens een vlucht.
 Een laptop waar het paneel al op staat in één keer bijwerken, zonder te weten in welke map het staat:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflieDroneCoding/main/laptop_bijwerken.sh | bash
+curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/main/laptop_bijwerken.sh | bash
 # testversie:
-curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflieDroneCoding/dev/laptop_bijwerken.sh | bash -s dev
+curl -fsSL https://raw.githubusercontent.com/BasDijkstra1/CrazyflyClaude/dev/laptop_bijwerken.sh | bash -s dev
 ```
  Per laptop blijven
 `settings.json`, `admin.json`, `data/`, `cache/` en eigen scripts (alles in `scripts/`) lokaal en
@@ -287,7 +308,7 @@ python test_alles.py           alle tests, ongeveer een minuut
 ## Mapstructuur
 
 ```
-crazyflie_mapping/
+CrazyflyClaude/
 ├── start.bat, start_simulatie.bat, zoek_en_test.bat, test_sensoren.bat   dubbelklikken
 ├── install_ubuntu.sh    installatie op Ubuntu (--service voor systemd), start.sh start het panel
 ├── deploy/              udev-regels voor de Crazyradio en het sjabloon van de systemd-service
@@ -461,3 +482,9 @@ drone voor een muur die er niet was.
 
 Na het armen zet de firmware het bit "kan gearmd worden" uit. Dat werd eerder als fout gezien, waardoor
 opstijgen werd geweigerd. Gearmd telt nu als klaar.
+
+## Bronvermelding
+
+Dit project is gebaseerd op het originele project **CrazyflieDroneCoding**
+(https://github.com/BasDijkstra1/CrazyflieDroneCoding).
+

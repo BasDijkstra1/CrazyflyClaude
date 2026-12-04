@@ -1,3 +1,5 @@
+> **Let op (versie 0.3):** de layoutonderdelen in dit bestand gelden niet meer. Licht en donker hebben dezelfde layout en vormgeving, alleen de kleuren verschillen (volgens de Saxion-stijlgids).
+
 # DESIGN-0.2 – UI naar de Visual Style Guide (fase 1: voorstel)
 
 Bron: `docs/Visual Style Guide.md` (de naam heeft spaties). `docs/DCC-STANDARDS.md` bestaat **niet**, ook al verwijst de gids ernaar. Alles hieronder is dus op de gids alleen gebaseerd. Er is niets aangepast; dit is een voorstel.
