@@ -13,3 +13,4 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 0.5.3 - Buzz (figuur, spraakbel en chat) schuift links van het Les-paneel als dat open is; gedeelde breedte --les-w.
 0.6.0 - Buzz: mag over het Les-paneel heen (rustplek blijft links ervan), dock in de bovenbalk, lang indrukken (of Alt+B, of het dock-knopje) stuurt hem naar zijn dock; in het dock zegt hij niets uit zichzelf, de chat blijft werken; dock-toestand wordt onthouden.
 0.6.1 - Dock van Buzz is een klein huisje met luik: Buzz vliegt ernaartoe, het luik gaat open en alleen zijn oogjes en propeller steken boven de rand uit; zonder animatie bij prefers-reduced-motion.
+0.6.2 - Buzz-huisje: geen tweede Buzz meer in het huisje (leeg met dicht luik als hij weg is); Buzz vliegt kleiner wordend naar het huisje en groter terug; checklist in het Les-paneel is gewone tekst met één knop "Ik heb alles gecontroleerd".

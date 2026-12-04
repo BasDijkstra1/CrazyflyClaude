@@ -11,7 +11,7 @@ let li = 0, si = 0;        // gekozen les en stap
 let msg = '';              // korte melding onder de knoppen
 const since = {}, lastTrue = {}, hist = [];
 let dropSince = {}, doneAt = 0, stay = false, saveFail = false;
-const ticked = {};
+
 // vinkjes van een checklist (alleen in dit scherm)
 const manual = new Set(); // in de simulatie met de hand afgevinkte stappen: die vervallen niet als de meting ontbreekt
 
@@ -216,7 +216,7 @@ function buildSide() {
 function buildCard() {
   const l = lesson(), s = stepOf(l, si);
   const card = h('section', { class: 'cur-card' });
-  const c = R.card = { s, boxes: [] };
+  const c = R.card = { s };
   card.append(h('h2', {}, s.titel));
   for (const m of s.media) {
     const url = mediaUrl(l.lesson_id, m.src);
@@ -226,20 +226,14 @@ function buildCard() {
   }
   if (s.tekst) card.append(markdown(s.tekst));
   if (s.kind === 'checklist') {
-    const key = l.lesson_id + '/' + s.id;
-    const boxes = (ticked[key] = ticked[key] || s.items.map(() => false));
-    card.append(h('ul', { class: 'cur-checks' }, s.items.map((it, i) => {
-      const inp = h('input', { type: 'checkbox', onchange: e => { boxes[i] = e.target.checked; patch(); } });
-      c.boxes.push(inp);
-      return h('li', {}, h('label', {}, inp, ' ', it));
-    })));
-    c.tick = boxes;
+    // Gewone tekstregels, geen selectievakjes: de student leest, controleert en bevestigt met één knop
+    card.append(h('ul', { class: 'cur-checks' }, s.items.map(it => h('li', {}, it))));
   }
   if (s.hints.length) card.append(h('details', { class: 'cur-hints' }, h('summary', {}, 'Hint'), s.hints.map(x => h('p', {}, x))));
   if (s.meter.length) { c.meter = h('div', { class: 'cur-meter' }, s.meter.map(k => {
     const v = h('span', {}); const w = h('span', { class: 'cur-m' }, h('span', { class: 'muted' }, LABELS[k] + ': '), v); (c.vals = c.vals || {})[k] = v; return w; })); card.append(c.meter); }
   c.state = h('div', { class: 'cur-state' });
-  c.bOk = h('button', { class: 'btn btn-primary btn-sm hidden', onclick: () => done(l, s) }, s.kind === 'checklist' ? 'Alles gecontroleerd' : 'Ik heb dit zelf gecontroleerd');
+  c.bOk = h('button', { class: 'btn btn-primary btn-sm hidden', onclick: () => done(l, s) }, s.kind === 'checklist' ? 'Ik heb alles gecontroleerd' : 'Ik heb dit zelf gecontroleerd');
   c.bSim = h('button', { class: 'btn btn-sm hidden', onclick: () => { manual.add(l.lesson_id + '/' + s.id); done(l, s); } }, 'Simulatie: zelf afvinken');
   c.auto = h('span', { class: 'cur-auto hidden' }, 'Gaat automatisch door');
   c.bNow = h('button', { class: 'btn btn-sm hidden', onclick: () => go(si + 1) }, 'Nu door');
@@ -270,7 +264,6 @@ function patch() {
     setDisabled(b, i > first);
   });
   setText(R.badge, sim === null ? '' : (sim ? 'Simulatie' : 'Echte drone') + ', voortgang apart');
-  if (s.kind === 'checklist') c.boxes.forEach((b, i) => { const v = !!st || c.tick[i]; if (b.checked !== v) b.checked = v; setDisabled(b, !!st); });
   let t;
   if (st === 'gedaan') t = s.kind === 'automatisch' ? 'Gevonden' : 'Gedaan';
   else if (st === 'overgeslagen') t = 'Overgeslagen';
@@ -278,9 +271,7 @@ function patch() {
   else if (s.kind === 'uitleg') t = '';
   else t = 'Zelf bevestigen';
   setText(c.state, t);
-  const all = s.kind === 'checklist' && c.tick.every(Boolean);
   setHidden(c.bOk, !(!st && (s.kind === 'checklist' || s.kind === 'veiligheid')));
-  setDisabled(c.bOk, s.kind === 'checklist' && !all);
   // Gemeten stappen gaan alleen door als de meting klopt. Enige uitzondering: wat de simulatie niet kan meten.
   setHidden(c.bSim, !(!st && sim === true && s.kind === 'automatisch' && (data.sim_handmatig || []).includes(s.event)));
   const auto = !!(s.veilig_doorgaan && st === 'gedaan' && !stay && si < l.steps.length - 1);

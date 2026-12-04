@@ -431,13 +431,13 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 .buzz-dock { position: fixed; right: 14px; bottom: 10px; z-index: 56; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 .buzz-dock > * { pointer-events: auto; }
 .buzz-dock buzz-assistant { width: 170px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.buzz-dock.docked buzz-assistant { display: none; }   /* Buzz rust in zijn dock (bovenbalk) */
+.buzz-dock.docked buzz-assistant { visibility: hidden; pointer-events: none; }   /* Buzz rust in zijn huisje; het element blijft bestaan zodat hij weer kan vliegen */
 /* Het huisje van Buzz: luik (lid) klapt open, Buzz zakt erin; alleen propeller en oogjes steken boven de voorkant uit */
 .station { padding: 0 8px; }
 .house { position: relative; display: block; width: 30px; height: 26px; }
 .house-wall { position: absolute; left: 2px; right: 2px; top: 9px; bottom: 0; background: var(--panel-2); border: 1.5px solid var(--border-strong); border-bottom: 0; border-radius: 2px 2px 0 0; }
-.peek { position: absolute; left: 50%; bottom: 10px; width: 14px; margin-left: -7px; display: flex; flex-direction: column; align-items: center; transform: translateY(120%); transition: transform .3s ease; }
-.station.in .peek { transform: none; }
+.peek { visibility: hidden; position: absolute; left: 50%; bottom: 10px; width: 14px; margin-left: -7px; display: flex; flex-direction: column; align-items: center; transform: translateY(120%); transition: transform .3s ease; }
+.station.in .peek { visibility: visible; transform: none; }
 .peek .prop { width: 12px; height: 2px; border-radius: 1px; background: var(--muted); margin-bottom: 1px; }
 .peek .head { width: 14px; height: 10px; border-radius: 5px 5px 2px 2px; background: var(--border-strong); border: 1px solid var(--muted); display: flex; justify-content: center; gap: 3px; padding-top: 2px; box-sizing: border-box; }
 .peek .head b { width: 3px; height: 3px; border-radius: var(--r-round); background: var(--text); }

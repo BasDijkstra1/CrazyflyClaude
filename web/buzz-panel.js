@@ -367,8 +367,33 @@ function restoreDock() {
   try { was = localStorage.getItem(DOCK_KEY) === '1'; } catch (_) { /* standaard: niet in het dock */ }
   docked = was;
   $('buzz-dock').classList.toggle('docked', docked);
+  if (docked) scaleBuzz($('buzz'), TINY, 0);
   applyQuiet();
   paintStation();
+}
+
+const TINY = 0.16;                                  // zo klein is Buzz als hij bij zijn huisje aankomt
+const FLY_MS = 700;
+const GROW_MS = 450;
+function houseSpot() {                                // waar Buzz heen vliegt: onderkant van het huisje
+  const r = $('buzz-station').getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.bottom };
+}
+// Het schalen doen we op het element zelf (CSS), het vliegen doet dcc-buzz. Buzz kan niet tot in de balk komen
+// (zijn eigen randmarge houdt hem iets onder de bovenkant); daar neemt het getekende kopje in het huisje het over.
+// Schaalt het element rond punt C (waar hij uiteindelijk landt), anders schaalt de vliegafstand mee en komt hij er niet.
+async function reach(buzz, spot) {
+  const start = buzz.position;
+  await buzz.flyTo(spot, { duration: 0 });
+  const end = buzz.position;                        // de plek waar hij echt kan komen (zijn eigen randmarge telt mee)
+  await buzz.flyTo(start, { duration: 0 });
+  const r = buzz.getBoundingClientRect();
+  buzz.style.transformOrigin = `${end.x - r.left}px ${end.y - r.top}px`;
+  return end;
+}
+function scaleBuzz(buzz, to, ms) {
+  buzz.style.transition = ms ? `scale ${ms}ms ease-in-out` : 'none';
+  buzz.style.scale = String(to);
 }
 
 async function setDocked(on) {
@@ -377,27 +402,34 @@ async function setDocked(on) {
   saveDocked();
   const buzz = $('buzz'), dock = $('buzz-dock'), st = $('buzz-station');
   st.setAttribute('aria-pressed', String(on));
+  const fly = (p, ms) => Promise.race([Promise.resolve(buzz.flyTo?.(p, { duration: ms })).catch(() => {}), new Promise(res => setTimeout(res, ms + 500))]);
   if (on) {
     openQuick(false);
     applyQuiet();                                   // geen spraak, geen scenes meer
     st.classList.add('open');                       // luik gaat open
-    const r = st.getBoundingClientRect();
-    if (!reduced() && buzz.flyTo) {                 // zichtbaar naar het huisje vliegen (x, y op het scherm); lukt dat niet, dan na 1,2 s toch
-      await Promise.race([Promise.resolve(buzz.flyTo({ x: r.left + r.width / 2, y: r.top })).catch(() => {}), wait(1200)]);
+    if (!reduced()) {
+      const end = await reach(buzz, houseSpot()).catch(() => null);
+      scaleBuzz(buzz, TINY, FLY_MS);                // onderweg geleidelijk kleiner
+      await fly(end || houseSpot(), FLY_MS);
     }
     if (!docked) return;                            // intussen weer uit het huisje gehaald
-    dock.classList.add('docked');                   // het echte figuurtje verdwijnt; het huisje toont oogjes en propellers
+    dock.classList.add('docked');                   // het echte figuurtje is weg (onzichtbaar); het huisje toont oogjes en propeller
+    scaleBuzz(buzz, TINY, 0);
     st.classList.add('in');
   } else {
     st.classList.remove('in');                      // oogjes zakken weg
-    await wait(350);
+    await wait(300);
     if (docked) return;
     dock.classList.remove('docked');
     applyQuiet();
     safeCall(() => buzz.wakeUp());
-    if (!reduced()) safeCall(() => { void buzz.flyTo({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }).catch(() => {}); });
-    await wait(700);
-    if (!docked) st.classList.remove('open');       // luik dicht als Buzz weg is
+    // Eerst ter plekke groter worden (het schalen rond zijn landingsplek houdt zijn positie kloppend), dan op volle grootte naar huis vliegen
+    scaleBuzz(buzz, 1, reduced() ? 0 : GROW_MS);
+    await wait(GROW_MS + 50);
+    buzz.style.transition = ''; buzz.style.scale = ''; buzz.style.transformOrigin = '';
+    await fly({ x: Math.max(80, innerWidth - restW - 110), y: innerHeight - 90 }, reduced() ? 0 : FLY_MS);
+    await wait(200);
+    if (!docked) st.classList.remove('open');       // luik dicht: het huisje is leeg
   }
   paintStation();
 }
