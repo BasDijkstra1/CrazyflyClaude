@@ -19,7 +19,7 @@ import aiohttp
 from aiohttp import web
 
 import config
-from gui import admin, buzz, cleanstart, cursus, lessons, manual
+from gui import admin, buzz, cleanstart, cursus, lessons, manual, tour
 from gui import scripts as scripts_mod
 
 COOKIE = "cf_admin"
@@ -184,6 +184,16 @@ async def cursus_progress_get(request):
 async def cursus_progress_set(request):
     data = await body(request)
     error = cursus.set_progress(data.get("mode"), data.get("lesson"), data.get("step"), data.get("status"))
+    return fail(error) if error else ok()
+
+
+async def tour_get(request):
+    return web.json_response(tour.payload(), headers={"Cache-Control": "no-cache"})
+
+
+async def tour_set(request):
+    data = await body(request)
+    error = tour.set_state(data.get("tour"), data.get("status"))
     return fail(error) if error else ok()
 
 
@@ -498,6 +508,8 @@ def setup_routes(app):
     r.add_get("/api/cursus/voortgang", cursus_progress_get)
     r.add_post("/api/cursus/voortgang", cursus_progress_set)
     r.add_get("/cursus/{lesid}/{path:.+}", cursus_file)
+    r.add_get("/api/tour", tour_get)
+    r.add_post("/api/tour", tour_set)
     r.add_get("/api/scripts", scripts_list)
     r.add_get("/api/scripts/{name}", script_get)
     r.add_put("/api/scripts/{name}", script_put)

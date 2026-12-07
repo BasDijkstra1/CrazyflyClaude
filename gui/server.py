@@ -57,6 +57,8 @@ async def handle_command(hub, ws, msg):
 
     if kind == "hold_height" and drone:
         drone.set_hold_height(bool(msg.get("on")))
+    elif kind == "tour":
+        hub.gamepad.set_tour(bool(msg.get("active")))      # tijdens de rondleiding doet de controller niets met de drone
     elif kind == "select":
         hub.selected = msg.get("drone")         # de controller stuurt de drone die in beeld is
     elif kind == "move" and drone:
@@ -189,6 +191,7 @@ async def websocket(request):
     finally:
         hub.clients.discard(ws)
         if not hub.clients:
+            hub.gamepad.set_tour(False)          # rondleiding weg met de browser; de controller wacht nog tot alles los is
             # Geen browser meer open: drones die met de hand vliegen landen.
             for d in hub.drones.values():
                 if d.mode == "manual":

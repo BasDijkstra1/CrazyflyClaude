@@ -271,6 +271,7 @@ function hintTick(l, s, now) {
   if (s.event) { const hv = holds(s.event); if (hv !== hintHold) { hintHold = hv; hintT0 = now; } }   // statuswijziging = activiteit
   const hn = stepHints(l, s)[hintN];
   if (!hn || !hn.tekst || now - hintT0 < hn.na_s * 1000 / HINT_DIV) return;
+  if (document.body.dataset.tour) return;                                 // tijdens de rondleiding geen hulphints
   if (document.body.dataset.buzz === 'docked') return;                    // Buzz rust in zijn dock: helemaal geen hint
   hintN++;
   showHint(hn, handmatig(s));

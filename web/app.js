@@ -6,6 +6,8 @@ import { LiveMap } from './livemap.js';
 import { Spark, AXIS_COLORS } from './charts.js';
 import { initPanels, startReplay, stopReplay, onGamepad } from './panels.js';
 import { initScripts, onScriptMessage } from './scripts.js';
+import { blocked, checkIdle, tourActive, CONTROL_TYPES } from './tourguard.js';
+import { initTour } from './tour.js';
 import { loadMode } from './mode.js';
 import { feedBatteryWarning } from './accuwaarschuwing.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
@@ -58,6 +60,9 @@ function connect() {
 
 function send(obj) {
   if ('drone' in obj && !obj.drone) return;      // nog geen drone gekozen
+  // Rondleiding: tijdens de rondleiding gaat alleen de Noodstop (en de melding van de rondleiding zelf) naar de server;
+  // daarna blijven de besturingscommando's geblokkeerd tot alle sticks in het midden staan en alle knoppen en toetsen los zijn.
+  if (blocked() && (tourActive() ? !['emergency', 'tour'].includes(obj.type) : CONTROL_TYPES.includes(obj.type))) return;
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
 }
 
@@ -510,6 +515,9 @@ function onParam(msg) {
 // Werkt naast het toetsenbord; de grenzen van het paneel gelden net zo.
 const PAD_DEAD = 0.15;                  // kleine uitslag van een stick telt niet (sticks staan nooit precies op 0)
 const PAD_TAKEOFF = 0, PAD_LAND = 1, PAD_STOP = 8;
+// Wat de knoppen en sticks doen als de browser de controller zelf leest; de rondleiding toont dit (één bron: de constanten hierboven en readPad)
+const PAD_BROWSER_INFO = { a: 'Opstijgen', b: 'Landen', back: 'Noodstop voor alle drones',
+  ls_y: 'Hoger of lager', ls_x: 'Draaien', rs_y: 'Vooruit of achteruit', rs_x: 'Links of rechts' };
 const padHeld = {};
 let padName = null;
 
@@ -542,7 +550,8 @@ function readPad() {
   if (edge(PAD_TAKEOFF)) send({ type: 'takeoff', drone: selected });
   if (edge(PAD_LAND)) send({ type: 'land', drone: selected });
   const a = pad.axes;
-  return { lx: stick(a[0] || 0), ly: stick(a[1] || 0), rx: stick(a[2] || 0), ry: stick(a[3] || 0) };
+  const idle = !pad.buttons.some(b => b.pressed) && [0, 1, 2, 3].every(i => Math.abs(a[i] || 0) < PAD_DEAD);
+  return { lx: stick(a[0] || 0), ly: stick(a[1] || 0), rx: stick(a[2] || 0), ry: stick(a[3] || 0), idle };
 }
 
 const clamp1 = v => Math.max(-1, Math.min(1, v));
@@ -551,6 +560,8 @@ let lastWasZero = true;
 setInterval(() => {
   document.querySelectorAll('#pad button').forEach(b => b.classList.toggle('on', pressed.has(b.dataset.key)));
   const pad = readPad();
+  checkIdle(!pad || pad.idle);          // de server houdt zelf bij wanneer zijn controller los is
+  if (blocked()) { pressed.clear(); lastWasZero = true; return; }     // rondleiding (of net daarna): niets sturen
   const t = state?.drones[selected];
   const manual = t?.mode === 'manual';
   const padActive = pad && (pad.lx || pad.ly || pad.rx || pad.ry);
@@ -579,6 +590,7 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ' && !(typing && e.target.tagName !== 'SELECT')) {
     e.preventDefault(); send({ type: 'emergency' }); return;
   }
+  if (blocked()) return;                // rondleiding: geen enkele dronetoets (Spatie en Escape hierboven werken wel)
   if (typing || document.querySelector('.modal:not(.hidden):not(.notice)')) return;
   const k = e.key.toLowerCase();
   if ($('view-panel').classList.contains('hidden') && k !== ' ') return;   // in de editor-weergave geen dronetoetsen
@@ -610,6 +622,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 }));
 loadMode();
 initScripts({ send });
+initTour({ send, getState: () => state, padInfo: PAD_BROWSER_INFO,
+  isFlying: () => Object.values(state?.drones || {}).some(d => d.mode !== 'idle') });
 // Lukt volledig scherm niet vanzelf, dan gaat het paneel erin bij de eerste klik of toets.
 fetch('/api/public').then(r => r.json()).then(p => {
   if (!p.fullscreen || document.fullscreenElement) return;

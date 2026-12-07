@@ -61,9 +61,22 @@ class Gamepad:
         self._lock = threading.Lock()
         self._running = False
         self._was_moving = False
+        self.tour = False              # rondleiding bezig: de controller doet niets met de drone (behalve noodstop)
+        self.hold = False              # na de rondleiding: pas weer sturen als alle sticks in het midden staan en alle knoppen los zijn
 
     def mapping(self):
         return getattr(config, "CONTROLLER", None) or {"axes": {}, "buttons": {}}
+
+    def set_tour(self, on):
+        was = self.tour
+        self.tour = bool(on)
+        if self.tour or was:
+            self.hold = True               # de rondleiding is begonnen of net afgelopen: eerst alles los
+
+    def _idle(self):
+        with self._lock:
+            pressed = any(self.buttons.values())
+        return not pressed and not any(self.values().values())
 
     def snapshot(self):
         """Voor het paneel: is er een controller, en wat wordt er nu ingedrukt (tabblad Controller)."""
@@ -160,6 +173,8 @@ class Gamepad:
 
     def do(self, action):
         hub = self.hub
+        if (self.tour or self.hold) and action != "emergency":
+            return
         if action == "emergency":
             hub.log("Noodstop via de controller", "error")
             hub.emergency()
@@ -266,6 +281,11 @@ class Gamepad:
         while self._running:
             time.sleep(SEND_EVERY)
             if self.name is None:
+                continue
+            if self.tour or self.hold:          # rondleiding: niets sturen; daarna pas weer als alles los is
+                self._was_moving = False
+                if not self.tour and self._idle():
+                    self.hold = False
                 continue
             drone = self.target()
             if drone is None or drone.mode != "manual":

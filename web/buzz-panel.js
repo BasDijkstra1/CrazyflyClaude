@@ -503,6 +503,32 @@ window.addEventListener('cf-les-hint', e => {
   void hintShow(d);
 });
 window.addEventListener('cf-les-hint-close', hintClose);
+// ---- Rondleiding (web/tour.js): Buzz komt zo nodig uit zijn dock, vliegt naast de ballon en gaat na afloop terug. De tekst staat in de ballon van de rondleiding.
+let tourUndocked = false, tourFlew = false;
+window.addEventListener('cf-tour-buzz', async e => {
+  if (!bridge || bridge.quiet || busy) return;
+  e.detail.handled = true;
+  hintClose();
+  if (docked) { tourUndocked = true; await setDocked(false); }
+  tourFlew = true;
+  safeCall(() => { void $('buzz').flyTo({ x: e.detail.x, y: e.detail.y }).catch(() => {}); });
+});
+window.addEventListener('cf-tour-finale', async e => {          // slot: een grote cirkel; zit Buzz in zijn huisje of is hij stil, dan doet hij niets en is er een fade
+  const d = e.detail;
+  if (!bridge || bridge.quiet || busy || docked || reduced()) return;
+  d.handled = true;
+  tourFlew = true;
+  const buzz = $('buzz');
+  for (const p of d.points) {
+    await Promise.race([Promise.resolve(buzz.flyTo?.(p, { duration: d.ms })).catch(() => {}), new Promise(res => setTimeout(res, d.ms + 400))]);
+  }
+});
+window.addEventListener('cf-tour-end', async () => {
+  if (!bridge || !tourFlew) return;
+  tourFlew = false;
+  if (tourUndocked) { tourUndocked = false; await setDocked(true); }
+  else safeCall(() => { void $('buzz').flyTo(restSpot(), reduced() ? { duration: 0 } : undefined).catch(() => {}); });
+});
 // Een klik op de tekst (of op Buzz tijdens een hint) sluit de hint, in plaats van het vraagvenster te openen
 document.addEventListener('click', e => {
   if (hintOpen && (e.target === $('buzz') || $('buzz').contains(e.target))) { suppressInteract = true; setTimeout(() => { suppressInteract = false; }, 400); hintClose(); }

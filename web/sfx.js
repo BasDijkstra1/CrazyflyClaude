@@ -43,6 +43,9 @@ const SOUNDS = {
   buzz_hint:      () => { tone(0, 0.06, 1400, 1700, 'triangle', 0.6); tone(0.07, 0.06, 1800, 2000, 'triangle', 0.6); tone(0.14, 0.08, 1500, 1900, 'triangle', 0.6); },
   buzz_vlieg:     () => tone(0, 0.3, 140, 210, 'sawtooth', 0.5, 700),
   buzz_dock:      () => { tone(0, 0.1, 320, 200, 'sine', 0.7); tone(0.09, 0.05, 700, 500, 'triangle', 0.3); },
+  tour_stap:      () => tone(0, 0.07, 780, 980, 'sine', 0.5),
+  tour_zoem:      () => tone(0, 0.9, 150, 320, 'sawtooth', 0.4, 600),
+  tour_klaar:     () => { tone(0, 0.08, 880, 880, 'triangle', 0.7); tone(0.09, 0.14, 1320, 1320, 'triangle', 0.7); },
   les_klaar:      () => [523, 659, 784, 1047].forEach((f, i) => tone(i * 0.08, 0.1, f, f, 'sine', 0.8)),
 };
 

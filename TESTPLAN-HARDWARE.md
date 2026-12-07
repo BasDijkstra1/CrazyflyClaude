@@ -1,6 +1,6 @@
 # Testplan hardware (echte drone)
 
-Voor een mens, niet voor een AI. Versie van de software: zie `VERSION` (nu 0.8.2).
+Voor een mens, niet voor een AI. Versie van de software: zie `VERSION` (nu 0.9.6).
 
 ## Veiligheid vooraf
 - **Geen enkele stap hieronder start een vlucht of motortest.** Gebruik geen knop als Opstijgen, Motortest, Missie of een script dat motoren aanstuurt.
@@ -35,6 +35,20 @@ Invullen: **G** = goed, **F** = fout. Noteer bij fout wat je zag.
 | 8c | Sluit de band. Laad de accu daarna boven 7%. | Band sluit. Zakt de accu verder, dan komt hij terug. Boven 7% verdwijnt hij zelf. | | |
 | 9 | **Geluid aan en uit.** Klik op de luidspreker-knop in de kop van het Les-paneel. Rond een stap af, klik de checklist, verbind de drone. Herlaad de pagina. | Aan (standaard): zacht geluidje bij stap klaar, checklist, verbinding, hint, Buzz vliegt/dockt, les klaar. Uit: stil, ook na herladen (instelling wordt bewaard). Geluid is laag, niet schrikken. Waarschuwing bij 8 maakt nooit geluid. | | |
 | 10 | **Laptop bijwerken met `update.sh`.** Alleen als **geen drone vliegt of verbonden is** en je sudo-wachtwoord hebt. Op de laptop: `./update.sh` (of het icoon **Crazyfly Coding updaten**). | Script haalt de nieuwste versie op, werkt pakketten bij, zet rechten goed, zet het update-icoon neer en herstart het paneel. Vraagt om sudo. Daarna: paneel opent weer op http://localhost:8080, versie in de kop klopt met `VERSION`, Crazyradio wordt nog herkend (herhaal punt 1 kort). Staat er nog de oude installatie (`CrazyflieDroneCoding`), dan weigert `update.sh` en moet `nieuwe_laptop.sh` gebruikt worden. | | |
+
+## Rondleiding en controller-rondleiding (versie 0.9.3 en 0.9.4)
+Doe dit met de drone **uit of stil op de grond**, zonder propellers. Een drone die vliegt, hoort de rondleiding niet te laten starten.
+
+| Nr | Wat je doet | Wat je moet zien | Goed / Fout | Opmerkingen |
+|---|---|---|---|---|
+| 11 | Wis `data/rondleiding.json` (of gebruik de Admin-reset) en herlaad de pagina. | Na een paar seconden een kaart "Wil je een rondleiding?" met Ja, Nee en Later. | | |
+| 12 | Kies Ja. Druk tijdens de rondleiding op T, L, W, A, S, D en 1 tot 9. | De drone doet niets en het logboek meldt niets. De rondleiding loopt gewoon door. | | |
+| 13 | Druk op de spatiebalk tijdens de rondleiding. | De Noodstop werkt (melding of motoren uit). De Noodstop en de accuband zijn nooit grijs of wazig. | | |
+| 14 | Klik op Instellingen > **Rondleiding** en loop alle stappen door met Volgende, daarna met de pijltoetsen. Eindig met Escape en met de klik op het tabblad Scripts. | Elke stap licht het juiste onderdeel op. Escape stopt, klik op Scripts gaat verder. Met Buzz: hij vliegt mee en gaat daarna terug (ook in zijn huisje). | | |
+| 15 | Sluit een echte controller met usb aan. Open Instellingen > **Uitleg controller**. Bevestig de veiligheidsstap. | De stap "Sluit de controller aan" gaat vanzelf verder met "Controller gevonden: ...". | | |
+| 16 | Bekijk de animatie en kies Volgende. Druk bij "Probeer het zelf" op elke knop en beweeg elke stick. | De getekende controller licht per knop en stick op. De melding "Oefenmodus: de drone reageert niet" staat er. De drone reageert nergens op, ook niet in de lucht-knoppen van het Panel. | | |
+| 17 | Houd een stick scheef of een knop ingedrukt en druk op Escape. Laat daarna los. | Na Escape doet de controller niets zolang hij nog scheef of ingedrukt staat. Pas als alles los is, werkt de besturing weer (probeer dit **zonder** dat de drone vliegt: kijk in het Panel of de stick-weergave weer reageert). | | |
+| 18 | Start een tweede keer de controller-rondleiding terwijl een andere persoon een drone **niet** laat vliegen, en laat dan (alleen als dat veilig kan) een drone in de simulatie vliegen. | De rondleiding start niet als een drone vliegt, en stopt direct als er alsnog een drone de lucht in gaat. | | |
 
 ## Afsluiten
 - [ ] Verbinding verbreken in het Panel, drone uit, accu los
