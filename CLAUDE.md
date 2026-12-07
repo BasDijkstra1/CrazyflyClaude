@@ -1,3 +1,5 @@
+Lees eerst AGENTS.md: dat bevat de centrale regels voor AI in dit project.
+
 # Werkafspraken
 
 ## Git

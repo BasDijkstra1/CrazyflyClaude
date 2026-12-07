@@ -1,3 +1,5 @@
+Sjabloon nieuw issue: #NNN | Titel | Status: open  -  Doel: ...  |  Scope: ...  |  Klaar als: ...  |  Test: ...
+
 #001 | Buzz (AI-assistent) ontbreekt | Status: open
 Omschrijving: De README meldt dat Buzz er tijdelijk niet in zit en later wordt toegevoegd. De code (gui/buzz.py, api-routes, web/buzz-*.js) en tools/buzz_installeren.sh verwijzen er wel naar, maar het onderdeel zelf staat niet in external/.
 Bestand: README.md (kopje "Buzz, de AI-assistent"), gui/buzz.py, tools/buzz_installeren.sh
