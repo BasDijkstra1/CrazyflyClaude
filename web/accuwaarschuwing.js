@@ -22,6 +22,7 @@ export function updateBatteryWarning(drones) {
   const names = Object.keys(drones);
   for (const n of names) {
     const d = drones[n];
+    if (d.live && !Number.isFinite(d.pct)) continue;      // ongeldige meting (NaN, ontbreekt): niets veranderen
     level[n] = d.live ? levelFor(level[n] || 0, d.pct) : 0;
     if (level[n] === 0) closed[n] = 0;                  // weer in orde: sluiten vergeten
   }

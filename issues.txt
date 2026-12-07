@@ -41,15 +41,32 @@ Bestand: gui/lesson_events.py, gui/cursus.py, web/cursus.js, tools/maak_cursus.p
 Omschrijving: De bron van de docent bevat plaatsaanduidingen die in het Les-paneel zichtbaar waren. maak_cursus.py filtert ze nu weg en check_lessen.py faalt als er een overblijft.
 Bestand: tools/maak_cursus.py, tools/check_lessen.py
 
-#011 | Losse --- onder "Controleer:" wordt niet als lijn getoond | Status: open
+#011 | Losse --- onder "Controleer:" wordt niet als lijn getoond | Status: klaar (0.9.2)
 Omschrijving: In de lestekst (Markdown) staat soms een losse regel --- onder "Controleer:"; het Les-paneel toont die niet als horizontale lijn.
 Bestand: web/cursus.js (markdown), cursus/*/les.json
 
-#012 | test_browser.py en tools/maak_handleiding_plaatjes.py gebruiken de oude lesknoppen | Status: open
+#012 | test_browser.py en tools/maak_handleiding_plaatjes.py gebruiken de oude lesknoppen | Status: klaar (0.9.2)
 Omschrijving: Ze zoeken .les-card, #les-prev, #les-count en #les-list, die sinds 0.5.2 uit het tabblad Scripts zijn. Vervang door een test van het Les-paneel.
 Bestand: test_browser.py, tools/maak_handleiding_plaatjes.py
 
-#013 | In Scripts staat nog de tekst "De lessen staan in lessen/" | Status: open
+#013 | In Scripts staat nog de tekst "De lessen staan in lessen/" | Status: klaar (0.9.2)
 Omschrijving: Een tekst in het tabblad Scripts verwijst nog naar de oude lessenfunctie.
 Bestand: web/index.html, web/scripts.js
 
+#014 | test_panel.py en test_browser.py falen deels op Windows | Status: open
+Doel: Uitzoeken of de fouten "noodstop stopt het script direct", "paneel stopt netjes (afsluitcode 0)" en de time-out op #deck-ring (nepdrone verbinden) alleen door Windows komen.
+Scope: alleen testen en meten; geen codewijziging zonder overleg.
+Klaar als: dezelfde tests draaien op een Ubuntu-laptop en de uitkomst is vastgelegd.
+Test: python test_panel.py en python test_browser.py op Ubuntu.
+
+#015 | Shellcheck en Buzz-tests niet uitgevoerd | Status: open
+Doel: shellcheck draaien op alle .sh-bestanden en de Buzz-tests in test_browser.py laten lopen.
+Scope: alleen controleren (shellcheck is hier niet geinstalleerd, external/dcc-buzz ontbreekt).
+Klaar als: shellcheck geeft geen fouten of de meldingen staan in dit bestand; Buzz-tests draaien met Buzz geinstalleerd.
+Test: shellcheck *.sh tools/*.sh; python test_browser.py met Buzz.
+
+#016 | update.sh: gedrag bij lokale wijzigingen in cursus/ | Status: open
+Doel: Beslissen of lokale wijzigingen in gevolgde bestanden (zoals cursus/) bij een update bewust overschreven mogen worden.
+Scope: ontwerpkeuze; update.sh gebruikt "git checkout -f -B" voor een eerste update. data/ staat in .gitignore en blijft staan.
+Klaar als: de keuze is besloten en in de handleiding vermeld.
+Test: update.sh op een laptop met een gewijzigd cursus/-bestand.

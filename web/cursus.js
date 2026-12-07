@@ -63,6 +63,7 @@ function markdown(text) {
   for (const raw of text.split('\n')) {
     const line = raw.trimEnd();
     if (!line.trim()) { end(); continue; }
+    if (/^-{3,}$/.test(line.trim())) { end(); box.append(h('hr', {})); continue; }       // losse --- = lijn
     if (/^\|[\s:|-]+\|?$/.test(line.trim())) continue;
     const head = line.match(/^#{1,6}\s+(.*)$/);
     const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
@@ -210,6 +211,8 @@ function tick() {
       if (!playedTick) { playedTick = true; sfx.play('verbinding_weg'); }
     }
   }
+  const eerste = firstBlocked(l);
+  if (si > eerste) { const m0 = msg; go(eerste); msg = m0; }   // een eerdere stap is ongeldig geworden: terug, anders blijft een checklist daarna bevestigbaar
   const s = stepOf(l, si);
   if (s && s.event && !handmatig(s) && !status(l, s) && VERBINDING.includes(s.event)) {       // verbinding gelukt of verloren in een lopende stap
     const hv = holds(s.event), pv = prevHold[s.id];

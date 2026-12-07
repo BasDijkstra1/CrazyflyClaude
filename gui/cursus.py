@@ -25,7 +25,7 @@ def progress_file():
 
 
 def _load(lesid):
-    if not LES_ID_RE.match(lesid or ""):
+    if not isinstance(lesid, str) or not LES_ID_RE.match(lesid):    # ook ongeldige JSON-waarden geven 'onbekende les', geen 500
         return None
     try:
         with open(os.path.join(cursus_dir(), lesid, "les.json"), encoding="utf-8") as f:
@@ -71,6 +71,8 @@ def read_progress():
             data = json.load(f)
     except (OSError, ValueError):
         data = {}
+    if not isinstance(data, dict):          # beschadigd bestand (bijvoorbeeld [] of null): begin leeg
+        data = {}
     return {m: data.get(m, {}) if isinstance(data.get(m), dict) else {} for m in ev.MODES}
 
 
@@ -91,7 +93,9 @@ def set_progress(mode, lesid, step_id, status):
     if status == "overgeslagen" and step.get("kind") in ev.HANDMATIG:
         return "Een veiligheidsstap of checklist kun je niet overslaan"
     data = read_progress()
-    mine = data[mode].setdefault(lesid, {})
+    mine = data[mode].get(lesid)
+    if not isinstance(mine, dict):
+        mine = data[mode][lesid] = {}
     if status is None:
         mine.pop(step_id, None)
     else:

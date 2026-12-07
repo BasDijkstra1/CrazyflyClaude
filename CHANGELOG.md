@@ -22,3 +22,4 @@ Build 0.3: gelukt (python -m compileall zonder fouten; node --check op de gewijz
 
 ## 0.8.2
 0.8.2 - Waarschuwing voor een lege accu: een band onder de bovenbalk bij minder dan 5% (bijna leeg) en bij 1% of lager (leeg, met laadstation), per drone, sluitbaar, terug bij verslechtering, verdwijnt boven 7%; geen geluid en geen actie op de drone; simulatie-optie "Accu 4%".
+0.9.2 - Foutherstel: losse --- als lijn in het Les-paneel (#011), test_browser.py en maak_handleiding_plaatjes.py voor het Les-paneel (#012), tekst "De lessen staan in lessen/" weg (#013), versienummer komt alleen uit VERSION (version.py), beschadigde voortgang geeft geen crash, ongeldige accumeting wordt genegeerd, ongeldige eerdere stap trekt het Les-paneel terug. Zie BUGS-RAPPORT.md.

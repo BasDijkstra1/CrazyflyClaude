@@ -9,9 +9,19 @@ Is de code op schijf nieuwer dan wat de server heeft opgestart, dan staat er dat
 import os
 import subprocess
 
-VERSION = "0.8.2"
-
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def _read_version():
+    """Het versienummer staat alleen in het bestand VERSION (één bron)."""
+    try:
+        with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
+            return f.read().strip() or "onbekend"
+    except OSError:
+        return "onbekend"
+
+
+VERSION = _read_version()      # bij het opstarten ingelezen, net als de code zelf
 
 
 def git_commit():
