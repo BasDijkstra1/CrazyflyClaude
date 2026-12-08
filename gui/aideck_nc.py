@@ -45,8 +45,8 @@ MAX_PAYLOAD = 4092 - 4        # grootste CPX-pakket min de kop (zelfde grens als
 JPEG_MAX_FPS = 25             # het paneel krijgt hoogstens zoveel beelden per seconde
 STALE = 2.0                   # s: een beeld dat ouder is telt voor scripts niet meer mee
 NO_FRAMES_AFTER = 5.0         # s verbonden zonder beeld: melden
-SILENT_RECONNECT = 15.0       # s zonder een enkele byte: opnieuw verbinden
-BACKOFF = (2, 4, 8, 15, 30)   # s, oplopende wachttijd tussen verbindpogingen
+SILENT_RECONNECT = 20.0       # s zonder een enkele byte: pas dan opnieuw verbinden
+BACKOFF = (5, 10, 20, 30)     # s, oplopende wachttijd tussen verbindpogingen (het deck heeft tijd nodig om een oude verbinding los te laten)
 
 
 # ------------------------------------------------------------ protocol (ook gebruikt door tools/aideck_probe.py)
@@ -137,6 +137,20 @@ def decode_frame(data):
     return np.frombuffer(data, dtype=np.uint8, count=w * h, offset=METADATA_SIZE).reshape(h, w), data[7]
 
 
+def close_socket(s):
+    """Netjes afsluiten (shutdown en close): een half-open verbinding (FIN-WAIT) blokkeert het deck voor de volgende."""
+    if s is None:
+        return
+    try:
+        s.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    try:
+        s.close()
+    except OSError:
+        pass
+
+
 # ------------------------------------------------------------ de camera
 
 class NanoCamera:
@@ -195,8 +209,11 @@ class NanoCamera:
         self.state, self.note = state, note
 
     def _halt(self):
+        """Stopt de ontvanger en wacht tot de verbinding echt dicht is: er is nooit meer dan één verbinding met het deck."""
         self._stop.set()
-        self._thread = None
+        t, self._thread = self._thread, None
+        if t is not None and t is not threading.current_thread():
+            t.join(5)
         with self._lock:
             self.frame = self.jpeg = None
             self.fps, self.missed, self._last_id, self.total_frames = 0.0, 0, None, 0
@@ -228,20 +245,25 @@ class NanoCamera:
                 if tries == 0:
                     self._log(f"AI deck: geen verbinding met {host}:{port} ({e})", "warn")
             else:
-                with s:
+                try:
                     got = self._session(s, stop, host, port)
+                finally:
+                    close_socket(s)
             if stop.is_set():
                 break
             self.fps = 0.0
             self._set("no_deck", "Geen AI deck verbinding" if not got else "Verbinding met het AI deck weggevallen")
             tries = 0 if got else tries + 1
-            stop.wait(BACKOFF[min(tries, len(BACKOFF) - 1)])
+            wait = BACKOFF[min(tries, len(BACKOFF) - 1)]
+            if not stop.is_set():
+                self._log(f"AI deck: opnieuw verbinden over {wait} s", "info")
+            stop.wait(wait)
 
     def _session(self, s, stop, host, port):
         """Eén verbinding. Geeft True als er minstens één beeld is binnengekomen."""
         for opt, val in ((socket.SOL_SOCKET, socket.SO_KEEPALIVE), (socket.IPPROTO_TCP, socket.TCP_NODELAY)):
             s.setsockopt(opt, val, 1)
-        s.settimeout(1.0)
+        s.settimeout(0.5)
         self._set("linked", "Verbonden met het AI deck, wachten op beeld…")
         tcp_asm, udp_asm = Assembler(), Assembler()
         self._log(f"AI deck: TCP-verbinding met {host}:{port} is open")
@@ -287,11 +309,10 @@ class NanoCamera:
                               f"Eerste mislukte pakket: {tcp_asm.first_bad or udp_asm.first_bad or 'geen (er kwam niets bruikbaars)'}. "
                               f"Probeer: python tools/aideck_probe.py", "warn")
                 if now - last_rx > SILENT_RECONNECT:
-                    self._log("AI deck: 15 s geen data, opnieuw verbinden", "warn")
+                    self._log(f"AI deck: {SILENT_RECONNECT:.0f} s geen data, verbinding wordt gesloten en opnieuw gemaakt", "warn")
                     break
         finally:
-            if udp is not None:
-                udp.close()
+            close_socket(udp)
         if frames:
             self._log(f"AI deck: verbinding voorbij, {frames} beelden ontvangen")
         return frames > 0
@@ -302,7 +323,7 @@ class NanoCamera:
             u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             u.bind(("0.0.0.0", tcp.getsockname()[1]))
             u.connect((host, port))
-            u.settimeout(1.0)
+            u.settimeout(0.5)
         except OSError:
             return None
         threading.Thread(target=self._udp_loop, args=(u, asm, stop), daemon=True, name="aideck-udp").start()

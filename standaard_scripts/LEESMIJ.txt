@@ -22,7 +22,7 @@ Laat die regels staan als je een nieuw script maakt.
 Kleine oefenscripts
 -------------------
 10 t/m 14 zijn korte vliegscripts met elk één beweging (op en neer, heen en terug, draaien, zigzag,
-trap omhoog). 15 is een Python-oefening zonder drone. Begin met 02 en 10, daarna de rest.
+trap omhoog). 15 is een Python-oefening zonder drone. 16 (BETA) leest het camerabeeld van het AI-deck. Begin met 02 en 10, daarna de rest.
 
 Niveau
 ------

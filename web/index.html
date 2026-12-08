@@ -124,15 +124,18 @@
         <div id="scene-empty" class="scene-empty">Niet verbonden</div>
         <!-- BETA: camerabeeld van het AI-deck, alleen zichtbaar als dat aan staat in Instellingen -->
         <div id="aideck-panel" class="aideck-panel hidden">
-          <div class="aideck-head">
-            <span class="aideck-beta">BETA</span><span>AI-deck camera</span>
-            <span id="aideck-stats" class="aideck-stats"></span>
+          <div class="aideck-head" id="aideck-head" title="Slepen om te verplaatsen, dubbelklik om in te klappen">
+            <span class="aideck-beta">BETA</span><span class="aideck-title">AI-deck camera</span>
+            <span class="aideck-stats"></span>
+            <button id="aideck-big" class="aideck-toggle" title="Groter of kleiner">&#10530;</button>
             <button id="aideck-toggle" class="aideck-toggle" title="In- of uitklappen" aria-expanded="true">&#9662;</button>
           </div>
           <div id="aideck-body" class="aideck-body">
             <img id="aideck-img" alt="Camerabeeld van het AI-deck" hidden>
-            <div id="aideck-msg" class="aideck-msg">Geen AI deck verbinding</div>
+            <div id="aideck-msg" class="aideck-msg aideck-msg-live">Geen AI deck verbinding</div>
           </div>
+          <div id="aideck-grip" class="aideck-grip" title="Grootte aanpassen"></div>
+        </div>
         </div>
       </div>
 
@@ -379,6 +382,11 @@
       </div>
       <div class="sc-out">
         <div id="console" role="log" aria-live="polite"></div>
+        <div id="sc-cam" class="sc-sim sc-cam hidden">
+          <div class="aideck-head"><span class="aideck-beta">BETA</span><span class="aideck-title">AI-deck camera</span><span class="aideck-stats"></span></div>
+          <div class="aideck-body"><img id="sc-cam-img" alt="Camerabeeld van het AI-deck" hidden><div class="aideck-msg">Geen AI deck verbinding</div></div>
+          <small class="muted" style="padding:4px 8px">In een script: cf_script.camera.get_frame()</small>
+        </div>
         <div id="sc-sim" class="sc-sim hidden">
           <div class="sc-sim-head"><span class="section-title" style="margin:0">Simulatie</span>
             <span id="sc-sim-info" class="muted small mono"></span>

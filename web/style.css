@@ -499,8 +499,8 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 
 /* ---------- AI-deck camera (beta) ---------- */
 .aideck-panel {
-  position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 3;
-  width: min(300px, 38%); background: var(--overlay); backdrop-filter: blur(8px);
+  position: absolute; left: 12px; top: 0; z-index: 3;
+  width: 220px; min-width: 160px; background: var(--overlay); backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; cursor: default;
 }
 .aideck-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 11px; color: var(--muted); }
@@ -513,3 +513,14 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 .aideck-body img { display: block; width: 100%; height: auto; }
 .aideck-msg { padding: 14px 8px; text-align: center; font-size: 12px; color: var(--muted); }
 .aideck-body img:not([hidden]) + .aideck-msg { display: none; }
+.aideck-head { user-select: none; cursor: move; }
+.aideck-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aideck-grip { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 55%, var(--muted) 55%, var(--muted) 62%, transparent 62%, transparent 75%, var(--muted) 75%, var(--muted) 82%, transparent 82%); }
+.aideck-panel.collapsed .aideck-grip { display: none; }
+.aideck-panel .aideck-head { cursor: move; }
+.sc-cam { width: 260px; }
+.sc-cam .aideck-head { cursor: default; }
+.sc-cam .aideck-body { min-height: 60px; }
+.aideck-body img:not([hidden]) ~ .aideck-msg { display: none; }
+.aideck-msg-live:empty, .aideck-msg:empty { display: none; }

@@ -98,3 +98,11 @@ Bestand: gui/aideck_nc.py, tools/aideck_probe.py
 #023 | AI deck beta: paneel en knop op een echt deck en in de browser bekijken na beta.3 | Status: open
 Omschrijving: Beta.3 koppelt de knop "Camera aan" aan het paneel. Getest met HTTP-aanroepen en een nagebootste stream; het paneel is niet in een browser bekeken (positie boven de HUD, donker en Saxion-thema).
 Bestand: web/aideck.js, web/decks.js, web/style.css
+
+#024 | Stopknop "stopt niets": oorzaak niet vastgesteld, op echte drone testen | Status: open
+Omschrijving: Het pad van Stop (Scripts-tabblad) en Noodstop is gelezen en met de simulator getest; geen kapotte koppeling gevonden. Beta.4 maakt stoppen strenger (hard doden na 1,5 s) en geeft Noodstop een HTTP-reserve. Vraag Bas welke knop hij bedoelt en test op een echte drone.
+Bestand: gui/scripts.py, gui/api.py, web/app.js, web/scripts.js
+
+#025 | Knipperende tekstcursor: waarschijnlijk Firefox Caret Browsing (F7) | Status: open
+Omschrijving: In de app staat geen contenteditable of tabindex. Controleer of F7 aan staat in Firefox.
+Bestand: web/style.css

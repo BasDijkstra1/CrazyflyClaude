@@ -65,7 +65,12 @@ function send(obj) {
   // Rondleiding: tijdens de rondleiding gaat alleen de Noodstop (en de melding van de rondleiding zelf) naar de server;
   // daarna blijven de besturingscommando's geblokkeerd tot alle sticks in het midden staan en alle knoppen en toetsen los zijn.
   if (blocked() && (tourActive() ? !['emergency', 'tour'].includes(obj.type) : CONTROL_TYPES.includes(obj.type))) return;
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify(obj)); return; }
+  if (obj.type === 'emergency') {         // geen websocket: de noodstop gaat dan via gewoon HTTP, nooit stil verloren
+    fetch('/api/emergency', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error || 'mislukt'); })
+      .catch(e => alert(`NOODSTOP KWAM NIET AAN bij de server (${e.message}). Haal de accu uit de drone of zet hem uit.`));
+  }
 }
 
 function setServer(ok) {

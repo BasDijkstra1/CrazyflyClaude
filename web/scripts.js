@@ -418,7 +418,8 @@ export function initScripts(ctx) {
   $('sc-run').addEventListener('click', () => run());
   $('sc-sim-run').addEventListener('click', () => run(false, true));
   $('sc-sim-close').addEventListener('click', () => $('sc-sim').classList.add('hidden'));
-  $('sc-stop').addEventListener('click', () => api('/api/script-stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+  $('sc-stop').addEventListener('click', () => api('/api/script-stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    .catch(e => line('err', `Stoppen lukte niet: de server antwoordt niet (${e.message}). Gebruik de Noodstop.`)));
   $('sc-estop').addEventListener('click', () => send({ type: 'emergency' }));
   $('sc-clear').addEventListener('click', () => { $('console').innerHTML = ''; });
   $('sc-delete').addEventListener('click', async () => {

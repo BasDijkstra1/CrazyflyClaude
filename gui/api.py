@@ -284,6 +284,14 @@ async def script_run(request):
         return fail(str(e))
 
 
+async def emergency_http(request):
+    """Noodstop zonder websocket: zelfde werking als het websocket-commando "emergency" (voor als de verbinding wegvalt)."""
+    hub = request.app["hub"]
+    hub.emergency()
+    asyncio.create_task(request.app["scripts"].emergency())
+    return ok()
+
+
 async def script_stop(request):
     await runner(request).stop()
     return ok()
@@ -516,6 +524,7 @@ def setup_routes(app):
     r.add_delete("/api/scripts/{name}", script_delete)
     r.add_post("/api/script-run", script_run)
     r.add_post("/api/script-stop", script_stop)
+    r.add_post("/api/emergency", emergency_http)
     r.add_get("/api/admin/status", admin_status)
     r.add_post("/api/admin/setup", admin_setup)
     r.add_post("/api/admin/login", admin_login)

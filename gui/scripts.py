@@ -29,6 +29,7 @@ MAX_CODE = 500_000
 MAX_LINE = 2000
 FLUSH_EVERY = 0.1        # s: uitvoer van een script gaat in pakketjes naar de browser, niet per regel
 MAX_PER_FLUSH = 200      # regels per pakketje; print een script sneller, dan slaan we regels over
+STOP_GRACE = 1.5          # s: zo lang mag een script netjes stoppen voor het hard gedood wordt
 DISCONNECT_WAIT = 8.0    # s: zo lang mag het loskoppelen van de drones duren voor het script start
 RADIO_FREE_WAIT = 1.0    # s: daarna even wachten tot de Crazyradio echt vrij is
 SIM_PREFIX = "@@SIM "    # zo begint een regel met de toestand van de gesimuleerde drone (niet in de console)
@@ -345,21 +346,35 @@ class ScriptRunner:
     @staticmethod
     def _kill_group(proc, sig):
         try:
-            os.killpg(proc.pid, sig)
+            if hasattr(os, "killpg"):
+                os.killpg(proc.pid, sig)
+            elif sig == signal.SIGINT:
+                proc.terminate()               # Windows kent geen SIGINT naar een proces: beëindigen
+            else:
+                proc.kill()
         except (ProcessLookupError, PermissionError):
             pass
 
     async def stop(self):
-        """Netjes stoppen (Ctrl+C-signaal), en als het script blijft hangen alsnog hard."""
+        """
+        Netjes stoppen (Ctrl+C-signaal), en als het script blijft hangen (lus, wachttijd, een except die het
+        signaal opvangt, of een geblokkeerd Ctrl+C) na STOP_GRACE s hard doden. Duurt dus nooit langer dan
+        ongeveer 2 s. De uitvoer meldt "gestopt" zodra het proces weg is.
+        """
         if not self.running():
             return
         proc = self.proc
         self._stopping = True
+        await self._emit("err", "Stoppen…")
         self._kill_group(proc, signal.SIGINT)
         try:
-            await asyncio.wait_for(proc.wait(), 2.5)
+            await asyncio.wait_for(proc.wait(), STOP_GRACE)
         except asyncio.TimeoutError:
             self._kill_group(proc, signal.SIGKILL)
+            try:
+                await asyncio.wait_for(proc.wait(), 1.0)
+            except asyncio.TimeoutError:
+                pass
 
     async def emergency(self):
         """Noodstop: het script direct doden en daarna de motoren van alle drones uitzetten."""
