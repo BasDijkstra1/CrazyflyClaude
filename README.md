@@ -411,9 +411,7 @@ Een drone zonder Flow-, Lighthouse- of Loco-deck kan niet zelf blijven hangen. D
 verbinden en testen, maar opstijgen weigert de app. Aan het in kaart brengen doen alleen
 drones mee met een Flow deck (of ander positiedeck) en een Multi-ranger.
 
-**AI-deck camera:** zet het voorbeeld `wifi-img-streamer` uit `aideck-gap8-examples` op het
-AI-deck. Verbind de pc met de wifi van het AI-deck (standaard 192.168.4.1, poort 5000), of
-vul het IP-adres in als het AI-deck op je eigen netwerk zit. Klik **Camera aan**.
+**AI-deck camera (beta):** het deck draait NanoCockpit. Zie de sectie "AI deck (beta)" onderaan.
 
 ## Motoren draaien bij de motortest, maar niet bij opstijgen
 
@@ -524,4 +522,5 @@ Dit project is gebaseerd op het originele project **CrazyflieDroneCoding**
 - Zet het aan in Instellingen onder "Camera (beta)": "AI-deck camerabeeld" op Ja en vul het IP-adres in. Standaard staat het uit. Zonder deck meldt het paneel rustig "Geen AI deck verbinding" en probeert het stil opnieuw.
 - In een script: `cf_script.camera.is_connected()` en `cf_script.camera.get_frame()` (numpy-array, grijs, hoogte x breedte).
 - Techniek: een kleine eigen ontvanger (`gui/aideck_nc.py`) voor het NanoCockpit-protocol (CPX over TCP, poort 5000), omdat de viewer van Bitcraze Python 3.14 vraagt. Alleen het protocol is nagebouwd, geen code overgenomen. De bron is `aideck_cpx_streamer` in bitcraze/aideck-gap8-examples (nanocockpit/client, Elia Cereda e.a., IDSIA), Apache-2.0 volgens de pyproject.toml van die viewer; een los LICENSE-bestand vond ik daar niet. Het artikel: Cereda, Giusti, Palossi, "NanoCockpit".
+- Werkt het beeld niet? Sluit de viewer en zet het camerabeeld in het panel uit (het deck praat met één client tegelijk), en draai `python3 tools/aideck_probe.py` (optioneel met IP, poort en seconden). Stuur de uitvoer door.
 - Afhankelijkheden: numpy en Pillow (Pillow komt al mee met matplotlib). Er is niets nieuws te installeren.

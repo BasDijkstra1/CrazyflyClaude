@@ -44,7 +44,7 @@ class Hub:
         self.selected = None       # drone die in het paneel gekozen is (voor de controller)
         from gui.gamepad import Gamepad
         self.gamepad = Gamepad(self)
-        self.aideck = NanoCamera()      # BETA: camerabeeld AI-deck, standaard uit
+        self.aideck = NanoCamera(self.log)      # BETA: camerabeeld AI-deck, standaard uit
         self.scan_state = {"busy": False, "time": None, "found": [], "progress": 0.0}
         self._scan_lock = threading.Lock()
         self.check_busy = False

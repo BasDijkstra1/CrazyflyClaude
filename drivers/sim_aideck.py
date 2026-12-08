@@ -1,8 +1,9 @@
 """
-Nep-AI-deck: stuurt testbeelden via TCP, in hetzelfde protocol als het echte AI-deck.
+Nep-AI-deck: stuurt testbeelden via TCP, in het NanoCockpit-protocol van het echte AI-deck.
 Wordt gestart in simulatie. Verbind de camera dan met 127.0.0.1 en poort PORT.
 """
 
+import binascii
 import socket
 import struct
 import threading
@@ -16,7 +17,7 @@ _started = False
 
 
 def _frame(t):
-    """Ruw Bayer-beeld: kleurvlakken met een bewegende balk."""
+    """Grijs beeld: kleurvlakken met een bewegende balk."""
     y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
     img = ((x * 255 // WIDTH) ^ (y * 255 // HEIGHT)).astype(np.uint8)
     bar = int((t * 60) % WIDTH)
@@ -24,15 +25,22 @@ def _frame(t):
     return img.tobytes()
 
 
+def _packet(payload):
+    """TCP-pakket van NanoCockpit: lengte van de payload, CPX-kop (functie 6 = streamer), payload."""
+    return struct.pack("<HBB", len(payload), 0x23, 0x06) + payload
+
+
 def _serve(conn):
+    n = 0
     try:
         while True:
-            raw = _frame(time.time())
-            header = struct.pack("<BHHBBI", 0xBC, WIDTH, HEIGHT, 1, 0, len(raw))
-            conn.sendall(struct.pack("<HBB", len(header) + 2, 0x09, 0x00) + header)
-            for i in range(0, len(raw), 1000):
-                part = raw[i:i + 1000]
-                conn.sendall(struct.pack("<HBB", len(part) + 2, 0x09, 0x00) + part)
+            data = struct.pack("<BHHBBB", 10, WIDTH, HEIGHT, 1, 0, n & 0xFF) + bytes(148 - 8) + _frame(time.time())
+            first, rest = data[:1000], data[1000:]
+            begin = struct.pack("<BBII", 0x10, 0x01, len(data), binascii.crc32(data)) + bytes(2)
+            conn.sendall(_packet(begin + first))
+            for i in range(0, len(rest), 1000):
+                conn.sendall(_packet(bytes([0x11, 0, 0, 0]) + rest[i:i + 1000]))
+            n += 1
             time.sleep(0.1)
     except OSError:
         pass

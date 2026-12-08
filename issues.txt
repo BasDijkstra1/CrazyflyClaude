@@ -90,3 +90,7 @@ Bestand: gui/aideck_nc.py, cf_script.py
 #021 | AI deck beta: niet getest met een echt AI deck en niet op alle laptops | Status: open
 Omschrijving: De ontvanger is geschreven naar de code van de NanoCockpit-viewer en getest met een nagebootste stream; het echte camerabeeld is nog niet gezien. Het beeldformaat (grijs, 1 byte per pixel, metadata versie 10) en de beeldteller voor gemiste frames moeten op een echt deck gecontroleerd worden.
 Bestand: gui/aideck_nc.py
+
+#022 | AI deck beta: camerabeeld op een echt deck opnieuw testen na beta.2 | Status: open
+Omschrijving: Beta.2 repareert vermoedelijke protocolfouten (beginpakket bevat al beeldbytes, UDP-ontvangst), maar is alleen met een nagebootste stream getest. Draai tools/aideck_probe.py op de Ubuntu-pc en stuur de uitvoer als het nog niet werkt.
+Bestand: gui/aideck_nc.py, tools/aideck_probe.py

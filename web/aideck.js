@@ -38,9 +38,9 @@ export function initAideck() {
       const live = s.state === 'connected' && s.seq !== seq;
       seq = s.seq;
       if (!live) img.hidden = true;
-      msg.textContent = s.state === 'connected' ? (s.note || 'Wachten op beeld…')
-        : s.state === 'connecting' ? 'Verbinden met AI deck…' : (s.note || 'Geen AI deck verbinding');
-      $('aideck-stats').textContent = s.state === 'connected' ? `${s.fps} fps · gemist ${s.missed}` : '';
+      msg.textContent = s.note || 'Geen AI deck verbinding';
+      $('aideck-stats').textContent = s.state === 'connected' ? `${s.fps} fps · gemist ${s.missed}`
+        : s.state === 'linked' ? `${s.bytes} bytes` : '';
     } catch (e) { /* server weg: de rest van de app meldt dat al */ }
   }
 
