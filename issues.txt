@@ -70,3 +70,23 @@ Doel: Beslissen of lokale wijzigingen in gevolgde bestanden (zoals cursus/) bij 
 Scope: ontwerpkeuze; update.sh gebruikt "git checkout -f -B" voor een eerste update. data/ staat in .gitignore en blijft staan.
 Klaar als: de keuze is besloten en in de handleiding vermeld.
 Test: update.sh op een laptop met een gewijzigd cursus/-bestand.
+
+#017 | AI deck beta: JTAG-flash per drone voor 16 laptops en drones | Status: open
+Omschrijving: Elke drone heeft een AI deck nodig met aideck_gap8_nanocockpit_streamer.bin, geflasht met JTAG, en de NanoCockpit-firmware op de ESP32. Dat moet voor 16 drones gebeuren.
+Bestand: README.md (kopje "AI deck (beta)")
+
+#018 | AI deck beta: laptops hebben geen internet op het deck-wifi | Status: open
+Omschrijving: Op het wifi "aideck-nanocockpit" is geen internet (geen updates, geen Buzz). Oplossing zoeken: een tweede wifi-adapter of een netwerkkabel.
+Bestand: README.md (kopje "AI deck (beta)")
+
+#019 | Mogelijk later: gebarenbesturing met de hand | Status: open
+Omschrijving: Idee: de drone besturen met handgebaren op basis van het camerabeeld van het AI deck. Nog niets gebouwd.
+Bestand: gui/aideck_nc.py, cf_script.py
+
+#020 | Camerabeeld opslaan als dataset voor de student | Status: open
+Omschrijving: Studenten moeten het camerabeeld kunnen opslaan (bijvoorbeeld als PNG met metadata) om een eigen dataset te maken. De referentieviewer kan dat met -save.
+Bestand: gui/aideck_nc.py, cf_script.py
+
+#021 | AI deck beta: niet getest met een echt AI deck en niet op alle laptops | Status: open
+Omschrijving: De ontvanger is geschreven naar de code van de NanoCockpit-viewer en getest met een nagebootste stream; het echte camerabeeld is nog niet gezien. Het beeldformaat (grijs, 1 byte per pixel, metadata versie 10) en de beeldteller voor gemiste frames moeten op een echt deck gecontroleerd worden.
+Bestand: gui/aideck_nc.py

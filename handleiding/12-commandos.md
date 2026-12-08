@@ -83,3 +83,10 @@ De simulatie kent `MotionCommander`, `Multiranger`, `LogConfig` met `SyncLogger`
 - Houd de hoogte onder 1,2 m en de snelheid tussen 0,1 en 0,3 m/s.
 - Een script heeft de bescherming van het paneel niet: botsen kan. Simuleer eerst.
 - De **Noodstop** werkt altijd.
+
+## Camera van het AI deck (beta)
+
+| Functie | Wat het doet |
+| --- | --- |
+| `cf_script.camera.is_connected()` | BETA. `True` als het AI deck nu beelden stuurt (camerabeeld aan in Instellingen) |
+| `cf_script.camera.get_frame()` | BETA. Laatste beeld als numpy-array `(hoogte, breedte)` met helderheid 0 tot 255, of `None` |

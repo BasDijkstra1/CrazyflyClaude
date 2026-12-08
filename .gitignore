@@ -31,4 +31,5 @@ venv/
 # Lokale Claude Code-instellingen
 .claude/settings.local.json
 
-
+# Voorstel voor commitbericht (niet in git)
+COMMIT_MESSAGE.txt

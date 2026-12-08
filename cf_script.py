@@ -5,6 +5,7 @@ Hulpje voor scripts in het control panel.
     uri = cf_script.uri("A")            # radio-adres van drone A uit de instellingen
     cf_script.cache()                   # map voor de cache van cflib (dezelfde als het paneel)
     cf_script.stop_if_sim()             # scripts met een echte drone stoppen netjes in simulatie
+    cf_script.camera.get_frame()        # BETA: camerabeeld van het AI-deck (zie de docstring van camera)
 
 Buiten het panel (gewoon `python script.py`) staat er een standaardadres in.
 """
@@ -12,6 +13,7 @@ Buiten het panel (gewoon `python script.py`) staat er een standaardadres in.
 import json
 import os
 import sys
+import urllib.request
 
 DEFAULT_URI = "radio://0/80/2M/E7E7E7E7E7"
 
@@ -55,3 +57,58 @@ def stop_if_sim():
     if simulated():
         print("Het panel draait in simulatie (--sim): dit script heeft een echte drone nodig.")
         sys.exit(0)
+
+
+class _Camera:
+    """BETA: camerabeeld van het AI-deck, in scripts.
+
+    Zet het camerabeeld eerst aan in het panel (Instellingen, "AI-deck camerabeeld") en verbind de laptop
+    met de wifi "aideck-nanocockpit". Dan:
+
+        import cf_script
+        if cf_script.camera.is_connected():
+            frame = cf_script.camera.get_frame()   # numpy-array of None
+            print(frame.shape)                      # (hoogte, breedte), bijvoorbeeld (244, 324)
+            print(frame.mean())                     # gemiddelde helderheid, 0 (zwart) tot 255 (wit)
+
+    get_frame() geeft het laatste beeld als numpy-array van uint8 met vorm (hoogte, breedte): een grijs
+    beeld, elke waarde is een helderheid van 0 tot 255. Oudere beelden worden overgeslagen. Er is geen
+    camerabeeld (uit, geen AI-deck, geen verbinding of niet in het panel gestart): dan is het resultaat
+    None en geeft is_connected() False. Dit is een beta en kan veranderen.
+    """
+
+    def _get(self, path):
+        base = os.environ.get("CF_PANEL_URL")
+        if not base:
+            return None
+        try:
+            return urllib.request.urlopen(base + path, timeout=2)
+        except OSError:
+            return None
+
+    def is_connected(self):
+        """True als het AI-deck op dit moment beelden stuurt."""
+        r = self._get("/api/aideck/status")
+        if r is None:
+            return False
+        with r:
+            try:
+                s = json.loads(r.read())
+            except ValueError:
+                return False
+        return s.get("state") == "connected" and s.get("seq", 0) > 0
+
+    def get_frame(self):
+        """Laatste beeld als numpy-array (hoogte, breedte), uint8, grijs, of None."""
+        r = self._get("/api/aideck/raw")
+        if r is None:
+            return None
+        with r:
+            if r.status != 200:
+                return None
+            import numpy as np
+            h, w = int(r.headers["X-Height"]), int(r.headers["X-Width"])
+            return np.frombuffer(r.read(), dtype=np.uint8).reshape(h, w).copy()
+
+
+camera = _Camera()

@@ -149,6 +149,8 @@ function fillSettings(s) {
         input = `<select data-key="${key}">${Object.entries(schema.code_modes).map(([k, m]) =>
             `<option value="${k}" ${k === s[key] ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select>` +
           `<small class="lim" id="code-mode-info">${esc((schema.code_modes[s[key]] || {}).info || '')}</small>`;
+      } else if (key === 'AIDECK_HOST') {
+        input = `<input data-key="${key}" data-text="1" type="text" value="${esc(s[key])}" spellcheck="false">`;
       } else if (key === 'PATTERN') {
         input = `<select data-key="${key}">${Object.entries(schema.patterns).map(([k, l]) =>
             `<option value="${k}" ${k === s[key] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
@@ -197,7 +199,7 @@ function readSettings() {
   const { $ } = ctx;
   const s = {};
   $('settings-form').querySelectorAll('[data-key]').forEach(el => {
-    s[el.dataset.key] = el.dataset.bool ? el.value === '1' : el.tagName === 'SELECT' ? el.value : parseFloat(el.value);
+    s[el.dataset.key] = el.dataset.bool ? el.value === '1' : el.tagName === 'SELECT' || el.dataset.text ? el.value : parseFloat(el.value);
   });
   s.CONTROLLER = ctrlMap || schema.settings.CONTROLLER;
   s.drones = [...$('settings-drones').children].map(tr => {

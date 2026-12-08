@@ -511,3 +511,17 @@ opstijgen werd geweigerd. Gearmd telt nu als klaar.
 Dit project is gebaseerd op het originele project **CrazyflieDroneCoding**
 (https://github.com/BasDijkstra1/CrazyflieDroneCoding).
 
+
+## AI deck (beta)
+
+**BETA.** Het camerabeeld van het AI deck verschijnt als klein paneel onderin de 3D-weergave en is in scripts beschikbaar als `cf_script.camera.get_frame()`. Het kan nog veranderen.
+
+- Het AI deck (1.1 op een Crazyflie 2.1) draait NanoCockpit: de ESP32 met de NanoCockpit-firmware en de GAP8 met `aideck_gap8_nanocockpit_streamer.bin`.
+- **Elke drone heeft een geflasht AI deck nodig** (flashen met JTAG, per drone).
+- Het deck maakt zelf het wifi-netwerk **aideck-nanocockpit**. Verbind de laptop daarmee. Het IP-adres van het deck is **192.168.4.1** (instelbaar; `aideck.local` werkt niet op Ubuntu 24).
+- **Op dat wifi heeft de laptop geen internet.** Doe updates en Buzz dus eerst, of gebruik een tweede wifi-adapter of een kabel.
+- De drone blijft gewoon via de Crazyradio gaan; het beeld komt los daarvan via wifi.
+- Zet het aan in Instellingen onder "Camera (beta)": "AI-deck camerabeeld" op Ja en vul het IP-adres in. Standaard staat het uit. Zonder deck meldt het paneel rustig "Geen AI deck verbinding" en probeert het stil opnieuw.
+- In een script: `cf_script.camera.is_connected()` en `cf_script.camera.get_frame()` (numpy-array, grijs, hoogte x breedte).
+- Techniek: een kleine eigen ontvanger (`gui/aideck_nc.py`) voor het NanoCockpit-protocol (CPX over TCP, poort 5000), omdat de viewer van Bitcraze Python 3.14 vraagt. Alleen het protocol is nagebouwd, geen code overgenomen. De bron is `aideck_cpx_streamer` in bitcraze/aideck-gap8-examples (nanocockpit/client, Elia Cereda e.a., IDSIA), Apache-2.0 volgens de pyproject.toml van die viewer; een los LICENSE-bestand vond ik daar niet. Het artikel: Cereda, Giusti, Palossi, "NanoCockpit".
+- Afhankelijkheden: numpy en Pillow (Pillow komt al mee met matplotlib). Er is niets nieuws te installeren.

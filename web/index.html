@@ -122,6 +122,18 @@
           <div><span>Hoogte</span><b id="hud-z">–</b></div>
         </div>
         <div id="scene-empty" class="scene-empty">Niet verbonden</div>
+        <!-- BETA: camerabeeld van het AI-deck, alleen zichtbaar als dat aan staat in Instellingen -->
+        <div id="aideck-panel" class="aideck-panel hidden">
+          <div class="aideck-head">
+            <span class="aideck-beta">BETA</span><span>AI-deck camera</span>
+            <span id="aideck-stats" class="aideck-stats"></span>
+            <button id="aideck-toggle" class="aideck-toggle" title="In- of uitklappen" aria-expanded="true">&#9662;</button>
+          </div>
+          <div id="aideck-body" class="aideck-body">
+            <img id="aideck-img" alt="Camerabeeld van het AI-deck" hidden>
+            <div id="aideck-msg" class="aideck-msg">Geen AI deck verbinding</div>
+          </div>
+        </div>
       </div>
 
       <div class="panel mapview hidden" id="map-panel">

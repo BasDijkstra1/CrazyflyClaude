@@ -11,6 +11,7 @@ import time
 
 import config
 from gui import admin, buzz
+from gui.aideck_nc import NanoCamera
 from core import decks as deck_info
 from core.errors import explain
 from drivers import scan as driver_scan
@@ -43,6 +44,7 @@ class Hub:
         self.selected = None       # drone die in het paneel gekozen is (voor de controller)
         from gui.gamepad import Gamepad
         self.gamepad = Gamepad(self)
+        self.aideck = NanoCamera()      # BETA: camerabeeld AI-deck, standaard uit
         self.scan_state = {"busy": False, "time": None, "found": [], "progress": 0.0}
         self._scan_lock = threading.Lock()
         self.check_busy = False

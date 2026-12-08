@@ -243,8 +243,30 @@ async def post_settings(request):
         return web.json_response({"ok": False, "errors": ["Ongeldige gegevens"]})
     errors = hub.save_settings(new)
     if not errors:
+        hub.aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST)
         await broadcast(request.app, json.dumps(hub.config_message()))
     return web.json_response({"ok": not errors, "errors": errors})
+
+
+# BETA: camerabeeld van het AI-deck (zie gui/aideck_nc.py)
+async def aideck_status(request):
+    return web.json_response(request.app["hub"].aideck.status())
+
+
+async def aideck_frame(request):
+    jpeg = request.app["hub"].aideck.jpeg
+    if jpeg is None:
+        return web.Response(status=204)
+    return web.Response(body=jpeg, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+async def aideck_raw(request):
+    """Het laatste beeld als ruwe bytes (grijs, 1 byte per pixel) voor camera.get_frame() in scripts."""
+    frame, seq = request.app["hub"].aideck.latest()
+    if frame is None:
+        return web.Response(status=204)
+    return web.Response(body=frame.tobytes(), content_type="application/octet-stream",
+                        headers={"X-Width": str(frame.shape[1]), "X-Height": str(frame.shape[0]), "X-Seq": str(seq)})
 
 
 async def get_sessions(request):
@@ -294,6 +316,7 @@ async def on_startup(app):
     # Nieuwe instellingen (bijv. een drone die vanzelf is toegevoegd) meteen naar alle browsers
     hub.on_config = lambda: asyncio.run_coroutine_threadsafe(broadcast(app, json.dumps(hub.config_message())), loop)
     app["hub"].gamepad.start()
+    app["hub"].aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST)
     # Het brein van Buzz is een aparte lokale service; mislukt starten, dan werkt de rest gewoon
     loop.run_in_executor(None, buzz.start)
 
@@ -301,6 +324,7 @@ async def on_startup(app):
 async def on_shutdown(app):
     hub = app["hub"]
     buzz.stop()
+    hub.aideck.stop()
     hub.mission.stop()
     await app["scripts"].stop()
     hub.land_all()
@@ -327,6 +351,9 @@ def create_app(sim):
     app.router.add_get("/api/sessions", get_sessions)
     app.router.add_get("/api/sessions/{name}", get_replay)
     app.router.add_get("/api/camera/{drone}", camera_frame)
+    app.router.add_get("/api/aideck/status", aideck_status)
+    app.router.add_get("/api/aideck/frame", aideck_frame)
+    app.router.add_get("/api/aideck/raw", aideck_raw)
     app.router.add_static("/web/", WEB_DIR)
     app.router.add_static("/data/", config.DATA_DIR)
     app.on_startup.append(on_startup)
@@ -337,5 +364,6 @@ def create_app(sim):
 def run(sim=False, port=None, host=None):
     port = port or admin.get("port")
     host = host or admin.get("bind_host")
+    os.environ["CF_PANEL_PORT"] = str(port)     # scripts vinden hiermee het panel (camera, beta)
     web.run_app(create_app(sim), host=host, port=port,
                 print=lambda *_: print(f"Interface draait op http://localhost:{port}"))

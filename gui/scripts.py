@@ -8,6 +8,7 @@ De noodstop stopt het script direct en probeert de motoren van de drones uit te 
 Een script krijgt deze omgevingsvariabelen:
   CF_DRONES   JSON met de drones uit de instellingen, bijvoorbeeld {"A": "radio://0/80/2M/E7E7E7E7E7"}
   CF_SIM      "1" als het panel met nepdrones draait
+  CF_PANEL_URL  adres van het panel, voor cf_script.camera (beta)
 en kan `import cf_script` gebruiken (zie cf_script.py in de hoofdmap).
 """
 
@@ -239,6 +240,7 @@ class ScriptRunner:
         env["PYTHONPATH"] = config.ROOT + os.pathsep + env.get("PYTHONPATH", "")
         env["CF_DRONES"] = json.dumps({n: c["uri"] for n, c in config.DRONES.items()})
         env["CF_SIM"] = "1" if self.sim else "0"
+        env["CF_PANEL_URL"] = f"http://127.0.0.1:{os.environ.get('CF_PANEL_PORT', '')}"   # BETA: camera in scripts
         env["CF_CACHE"] = config.CACHE_DIR      # zelfde cache als het paneel: verbinden gaat dan sneller
         if simulate:
             env["PYTHONPATH"] = os.path.join(config.ROOT, "sim_cflib") + os.pathsep + env["PYTHONPATH"]

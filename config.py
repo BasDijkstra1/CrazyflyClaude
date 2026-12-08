@@ -41,6 +41,8 @@ DEFAULTS = {
     "OBSTACLE_MIN": 0.30,        # m, handbesturing stuurt niet verder naar een obstakel toe
     "OBSTACLE_PUSH": 0.30,       # m/s, zo snel schuift de drone weg van een obstakel dat te dichtbij komt
     "CLIMB_SPEED": 0.30,         # m/s, hoogste stijg- en daalsnelheid (ook als er iets onder de drone komt)
+    "AIDECK_ENABLED": False,     # BETA: camerabeeld van het AI-deck via wifi (standaard uit)
+    "AIDECK_HOST": "192.168.4.1",  # BETA: IP-adres van het AI-deck (aideck.local werkt niet op Ubuntu 24)
     "CODE_MODE": "normal",       # easy, normal of expert: wat het tabblad Scripts laat zien (zie CODE_MODES)
     # Controller: welke knop en welke stick wat doet (Instellingen, tabblad Controller).
     # Nummers zoals Linux ze geeft; bij een Xbox-controller: as 0/1 linker stick, 3/4 rechter stick.
@@ -95,6 +97,10 @@ SCHEMA = [
     ]},
     {"group": "Coderen", "fields": [
         ["CODE_MODE", "Modus voor het coderen", "", None, None, None],
+    ]},
+    {"group": "Camera (beta)", "fields": [
+        ["AIDECK_ENABLED", "AI-deck camerabeeld", "", None, None, None],
+        ["AIDECK_HOST", "IP-adres van het AI-deck", "", None, None, None],
     ]},
     {"group": "Veiligheid", "fields": [
         ["MAX_HEIGHT", "Maximale hoogte", "m", 0.3, 1.2, 0.05],
@@ -242,6 +248,8 @@ def validate(s):
         errors.append(f"Zoekpatroon moet een van deze zijn: {', '.join(PATTERNS)}")
     if s["CODE_MODE"] not in CODE_MODES:
         errors.append(f"Modus voor het coderen moet een van deze zijn: {', '.join(CODE_MODES)}")
+    if not isinstance(s["AIDECK_HOST"], str) or not re.fullmatch(r"[A-Za-z0-9.\-]{1,100}", s["AIDECK_HOST"].strip()):
+        errors.append("IP-adres van het AI-deck: gebruik cijfers en punten, bijvoorbeeld 192.168.4.1")
     out_of_range = set()                   # per veld één melding: een veld buiten bereik krijgt geen tweede
     for group in SCHEMA:
         for key, label, unit, lo, hi, _ in group["fields"]:

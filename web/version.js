@@ -3,7 +3,7 @@ export async function showVersion(el) {
   if (!el) return;
   try {
     const v = await (await fetch('/api/version')).json();
-    el.textContent = `versie ${v.version}` + (v.commit ? ` · ${v.commit}` : '') +
+    el.textContent = `versie ${v.version}` + (/beta/i.test(v.version) ? ' (BETA)' : '') + (v.commit ? ` · ${v.commit}` : '') +
       (v.restart_needed ? ` · nieuwere versie (${v.on_disk}) staat klaar: herstart het paneel` : '');
     el.style.color = v.restart_needed ? 'var(--warn)' : '';
   } catch (e) {

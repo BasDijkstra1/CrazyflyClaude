@@ -496,3 +496,20 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
   color: var(--muted); font-size: var(--fs-11); line-height: 1; cursor: pointer; vertical-align: middle; flex: none; }
 .help-i:hover { color: var(--text); border-color: var(--accent); }
 .manual-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
+
+/* ---------- AI-deck camera (beta) ---------- */
+.aideck-panel {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2;
+  width: min(300px, 38%); background: var(--overlay); backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; cursor: default;
+}
+.aideck-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 11px; color: var(--muted); }
+.aideck-beta { background: var(--accent); color: #fff; border-radius: 4px; padding: 0 5px; font-weight: 700; letter-spacing: .05em; }
+.aideck-stats { margin-left: auto; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.aideck-toggle { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 2px; transition: transform .15s; }
+.aideck-panel.collapsed .aideck-toggle { transform: rotate(-90deg); }
+.aideck-panel.collapsed .aideck-body { display: none; }
+.aideck-body { position: relative; background: #000; }
+.aideck-body img { display: block; width: 100%; height: auto; }
+.aideck-msg { padding: 14px 8px; text-align: center; font-size: 12px; color: var(--muted); }
+.aideck-body img:not([hidden]) + .aideck-msg { display: none; }

@@ -10,6 +10,7 @@ import { blocked, checkIdle, tourActive, CONTROL_TYPES } from './tourguard.js';
 import { initTour } from './tour.js';
 import { loadMode } from './mode.js';
 import { feedBatteryWarning } from './accuwaarschuwing.js';
+import { initAideck } from './aideck.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
 const $ = id => document.getElementById(id);
@@ -37,6 +38,7 @@ const history = {};
 const pressed = new Set();
 
 const view = new Drone3D($('scene'));
+initAideck();
 const map = new LiveMap($('map'));
 const sparkGyro = new Spark($('spark-gyro'), 20);
 const sparkAcc = new Spark($('spark-acc'), 0.25);
