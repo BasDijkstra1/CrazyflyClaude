@@ -94,3 +94,7 @@ Bestand: gui/aideck_nc.py
 #022 | AI deck beta: camerabeeld op een echt deck opnieuw testen na beta.2 | Status: open
 Omschrijving: Beta.2 repareert vermoedelijke protocolfouten (beginpakket bevat al beeldbytes, UDP-ontvangst), maar is alleen met een nagebootste stream getest. Draai tools/aideck_probe.py op de Ubuntu-pc en stuur de uitvoer als het nog niet werkt.
 Bestand: gui/aideck_nc.py, tools/aideck_probe.py
+
+#023 | AI deck beta: paneel en knop op een echt deck en in de browser bekijken na beta.3 | Status: open
+Omschrijving: Beta.3 koppelt de knop "Camera aan" aan het paneel. Getest met HTTP-aanroepen en een nagebootste stream; het paneel is niet in een browser bekeken (positie boven de HUD, donker en Saxion-thema).
+Bestand: web/aideck.js, web/decks.js, web/style.css

@@ -39,12 +39,15 @@ export function initAideck() {
       seq = s.seq;
       if (!live) img.hidden = true;
       msg.textContent = s.note || 'Geen AI deck verbinding';
+      const cs = $('cam-status');
+      if (cs) cs.textContent = s.state === 'off' ? 'Camera staat uit' : `${msg.textContent}${s.state === 'connected' ? ` (${s.fps} fps)` : ''}`;
       $('aideck-stats').textContent = s.state === 'connected' ? `${s.fps} fps · gemist ${s.missed}`
         : s.state === 'linked' ? `${s.bytes} bytes` : '';
     } catch (e) { /* server weg: de rest van de app meldt dat al */ }
   }
 
   status();
+  document.addEventListener('aideck-refresh', status);
   setInterval(status, STATUS_MS);
   timer = setInterval(frame, FRAME_MS);
 }

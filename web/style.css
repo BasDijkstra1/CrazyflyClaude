@@ -499,7 +499,7 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 
 /* ---------- AI-deck camera (beta) ---------- */
 .aideck-panel {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2;
+  position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 3;
   width: min(300px, 38%); background: var(--overlay); backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; cursor: default;
 }

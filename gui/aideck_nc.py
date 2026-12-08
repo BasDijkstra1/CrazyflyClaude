@@ -173,17 +173,26 @@ class NanoCamera:
             return
         self._halt()
         if enabled:
+            self._set("connecting", "Verbinden met het AI deck…")
             self._stop = threading.Event()
             self._thread = threading.Thread(target=self._run, args=(self._stop, host, int(port)), daemon=True,
                                             name="aideck-camera")
             self._thread.start()
         else:
-            self.state, self.note = "off", ""
+            self._set("off", "")
 
     def stop(self):
         self._halt()
         self.enabled = False
-        self.state, self.note = "off", ""
+        self._set("off", "")
+
+    def _set(self, state, note):
+        """Zet de status en schrijft elke wijziging van de status in het logboek."""
+        if state != self.state:
+            self._log({"off": "AI deck: camera uit", "connecting": f"AI deck: verbinden met {self.host}:{self.port}",
+                       "linked": "AI deck: verbonden, wacht op beeld", "connected": "AI deck: beeld ontvangen",
+                       "no_deck": "AI deck: geen verbinding"}[state], "warn" if state == "no_deck" else "info")
+        self.state, self.note = state, note
 
     def _halt(self):
         self._stop.set()
@@ -211,7 +220,7 @@ class NanoCamera:
     def _run(self, stop, host, port):
         tries = 0
         while not stop.is_set():
-            self.state, self.note = "connecting", "Verbinden met het AI deck…"
+            self._set("connecting", "Verbinden met het AI deck…")
             got = False
             try:
                 s = socket.create_connection((host, port), timeout=3)
@@ -223,8 +232,8 @@ class NanoCamera:
                     got = self._session(s, stop, host, port)
             if stop.is_set():
                 break
-            self.state, self.fps = "no_deck", 0.0
-            self.note = "Geen AI deck verbinding" if not got else "Verbinding met het AI deck weggevallen"
+            self.fps = 0.0
+            self._set("no_deck", "Geen AI deck verbinding" if not got else "Verbinding met het AI deck weggevallen")
             tries = 0 if got else tries + 1
             stop.wait(BACKOFF[min(tries, len(BACKOFF) - 1)])
 
@@ -233,7 +242,7 @@ class NanoCamera:
         for opt, val in ((socket.SOL_SOCKET, socket.SO_KEEPALIVE), (socket.IPPROTO_TCP, socket.TCP_NODELAY)):
             s.setsockopt(opt, val, 1)
         s.settimeout(1.0)
-        self.state, self.note = "linked", "Verbonden met het AI deck, wachten op beeld…"
+        self._set("linked", "Verbonden met het AI deck, wachten op beeld…")
         tcp_asm, udp_asm = Assembler(), Assembler()
         self._log(f"AI deck: TCP-verbinding met {host}:{port} is open")
         udp = self._open_udp(s, host, port, udp_asm, stop)
@@ -269,7 +278,7 @@ class NanoCamera:
                             times = [x for x in times if now - x < 2.0] + [now]
                             self.fps = (len(times) - 1) / max(now - times[0], 0.5) if len(times) > 1 else 0.0
                 if self.total_frames and self.state == "linked":
-                    self.state, self.note = "connected", ""
+                    self._set("connected", "")
                 if not frames and not warned and now - t0 > NO_FRAMES_AFTER:
                     warned = True
                     self.note = "Verbonden met het AI deck, maar geen beeld ontvangen"
@@ -339,3 +348,6 @@ class NanoCamera:
             if jpeg:
                 self.jpeg = jpeg
         return True
+
+
+shared = NanoCamera()   # één ontvanger voor het hele paneel: het deck praat met één client tegelijk

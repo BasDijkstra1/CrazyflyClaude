@@ -13,6 +13,7 @@ Webserver voor de interface.
 import asyncio
 import json
 import os
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -31,7 +32,7 @@ UPDATE_HZ = 15
 # Commando's die een drone nodig hebben. Zonder (bestaande) drone krijg je een duidelijke melding.
 NEEDS_DRONE = {"connect", "disconnect", "preflight", "takeoff", "land", "arm", "disarm", "kill", "sim_fail", "sim_fault",
                "led", "motor_test", "deck_test", "ring_set", "ring_rainbow", "led_set", "led_rainbow", "ring_stop",
-               "watch", "camera_start", "camera_stop", "toc", "prop_test", "reset_estimator", "calibrate", "param_set", "param_get"}
+               "watch", "toc", "prop_test", "reset_estimator", "calibrate", "param_set", "param_get"}
 
 
 async def handle_command(hub, ws, msg):
@@ -135,10 +136,6 @@ async def handle_command(hub, ws, msg):
         drone.ring_stop()
     elif kind == "watch":
         background(drone.watch, list(msg.get("names", [])))
-    elif kind == "camera_start":
-        drone.camera_start(msg.get("host"), msg.get("port"))
-    elif kind == "camera_stop":
-        drone.camera_stop()
     elif kind == "toc":
         await ws.send_str(json.dumps({"type": "toc", "drone": drone.name,
                                       "params": drone.params, "logs": drone.logs}))
@@ -253,6 +250,21 @@ async def aideck_status(request):
     return web.json_response(request.app["hub"].aideck.status())
 
 
+async def aideck_set(request):
+    """De knoppen "Camera aan" en "Uit": zet het camerabeeld aan of uit voor deze sessie (niet in de instellingen)."""
+    hub = request.app["hub"]
+    try:
+        msg = await request.json()
+        host = str(msg.get("host") or "192.168.4.1").strip()
+        port = int(msg.get("port") or 5000)
+        if not 1 <= port <= 65535 or not re.fullmatch(r"[A-Za-z0-9.\-]{1,100}", host):
+            raise ValueError
+    except (ValueError, TypeError):
+        return web.json_response({"ok": False, "error": "Ongeldig IP-adres of poort"})
+    hub.aideck.configure(bool(msg.get("enabled")), host, port)
+    return web.json_response({"ok": True, **hub.aideck.status()})
+
+
 async def aideck_frame(request):
     jpeg = request.app["hub"].aideck.jpeg
     if jpeg is None:
@@ -352,6 +364,7 @@ def create_app(sim):
     app.router.add_get("/api/sessions/{name}", get_replay)
     app.router.add_get("/api/camera/{drone}", camera_frame)
     app.router.add_get("/api/aideck/status", aideck_status)
+    app.router.add_post("/api/aideck", aideck_set)
     app.router.add_get("/api/aideck/frame", aideck_frame)
     app.router.add_get("/api/aideck/raw", aideck_raw)
     app.router.add_static("/web/", WEB_DIR)

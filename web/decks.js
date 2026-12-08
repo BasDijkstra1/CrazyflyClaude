@@ -61,8 +61,12 @@ export function initDecks(c) {
     $('led-msg').textContent = 'Bezig... (ziet hij niets, kijk dan in het logboek onderin)';
     ledRainbow = Date.now() + 15000;
   });
-  $('cam-start').addEventListener('click', () => send({ type: 'camera_start', drone: d(), host: $('cam-host').value.trim(), port: parseInt($('cam-port').value, 10) || 5000 }));
-  $('cam-stop').addEventListener('click', () => send({ type: 'camera_stop', drone: d() }));
+  const cam = enabled => fetch('/api/aideck', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled, host: $('cam-host').value.trim(), port: parseInt($('cam-port').value, 10) || 5000 }) })
+    .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); document.dispatchEvent(new Event('aideck-refresh')); })
+    .catch(e => { $('cam-status').textContent = `Camera: de app kreeg geen antwoord van de server (${e.message}). Herlaad de pagina.`; });
+  $('cam-start').addEventListener('click', () => cam(true));
+  $('cam-stop').addEventListener('click', () => cam(false));
   $('watch-add').addEventListener('click', addWatch);
   $('watch-name').addEventListener('keydown', e => { if (e.key === 'Enter') addWatch(); });
   $('deck-list').addEventListener('click', e => {
@@ -162,17 +166,7 @@ export function renderDecks(name, t) {
   }
   $('deck-camera').classList.toggle('hidden', !has('bcAI'));
 
-  // Camera: steeds het nieuwste beeld ophalen zolang hij loopt.
-  const cam = t.camera || {};
-  $('cam-status').textContent = cam.running
-    ? `${cam.frames} beelden · ${cam.fps} per seconde` + (cam.size ? ` · ${cam.size[0]}x${cam.size[1]}` : '')
-    : (cam.error || (cam.frames ? 'gestopt' : 'Verbind de pc met de wifi van het AI-deck en klik Camera aan'));
-  if (cam.running && cam.frames > 0 && !camBusy) {
-    camBusy = true;
-    const img = $('cam-img');
-    img.onload = img.onerror = () => { camBusy = false; img.classList.remove('hidden'); };
-    img.src = `/api/camera/${encodeURIComponent(name)}?t=${Date.now()}`;
-  }
+  // Camera: het beeld en de status staan in het paneel onderin de 3D-weergave (web/aideck.js).
 
   const w = t.watch || {};
   const rows = Object.entries(w).map(([n, v]) =>
