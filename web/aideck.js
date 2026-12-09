@@ -100,8 +100,41 @@ export function initAideck() {
     } catch (e) { /* server weg: de rest van de app meldt dat al */ }
   }
 
+  // BETA: herkenning van gebaren en gezichten (alleen tonen). Standaard uit; het proces draait los van de app.
+  const gBoxes = $('gest-boxes'), gLine = $('gest-line'), gBtn = $('gest-toggle');
+  let gOn = false;
+  const box = (b, cls, text) => b ? `<div class="gest-box ${cls}" style="left:${b[0] * 100}%;top:${b[1] * 100}%;width:${(b[2] - b[0]) * 100}%;height:${(b[3] - b[1]) * 100}%"><span>${text}</span></div>` : '';
+  function gestRender(s) {
+    gOn = !!s.enabled;
+    gBtn.textContent = `Herkenning: ${gOn ? 'aan' : 'uit'}`;
+    gBtn.setAttribute('aria-pressed', String(gOn));
+    gLine.classList.toggle('warn', s.state === 'error');
+    const r = s.result;
+    if (s.state === 'error') gLine.textContent = s.note;
+    else if (!gOn) gLine.textContent = '';
+    else if (!r) gLine.textContent = s.note || 'Herkenning start…';
+    else {
+      const face = r.face ? (r.face.present ? 'gezicht: ja' : 'gezicht: nee') : 'gezichten uit';
+      gLine.textContent = `${r.gesture_nl} · ${face} · ${r.fps}/s${s.note ? ` · ${s.note}` : ''}`;
+    }
+    gBoxes.innerHTML = r ? box(r.hand && r.hand.box, 'hand', esc(r.gesture_nl)) + box(r.face && r.face.box, 'face', 'gezicht') : '';
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  async function gestStatus() {
+    if (panel.classList.contains('hidden') && !gOn) return;
+    try { gestRender(await (await fetch('/api/gesture/status')).json()); } catch (e) { /* server weg */ }
+  }
+  gBtn.addEventListener('click', async () => {
+    try {
+      const r = await (await fetch('/api/gesture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !gOn }) })).json();
+      if (r.errors) { gLine.classList.add('warn'); gLine.textContent = r.errors.join('. '); return; }
+      gestRender(r);
+    } catch (e) { gLine.classList.add('warn'); gLine.textContent = `Geen antwoord van de server (${e.message})`; }
+  });
+
   apply();
   status();
+  setInterval(gestStatus, 300);
   document.addEventListener('aideck-refresh', status);
   setInterval(status, STATUS_MS);
   setInterval(frame, FRAME_MS);

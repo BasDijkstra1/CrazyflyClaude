@@ -590,3 +590,13 @@ python tools/gesture_probe.py --bron aideck --vergroting 3 --drempel FINGER_MARG
 ```
 
 De deckdrempels staan apart in `tools/gesture_profiles.py` (profiel `aideck`), zodat de webcamwaarden gelijk blijven.
+
+### Gebaren en gezichten in de app (beta)
+
+**BETA, alleen tonen.** Er gaat niets naar de drone. De app zelf heeft mediapipe niet nodig: de herkenning is een los, optioneel proces (`tools/gesture_worker.py`) dat met de Python van `.venv-gebaren` draait (instelbaar met `GESTURE_PYTHON` in `config.py`, of de omgevingsvariabele `CF_GESTURE_PYTHON`). Het proces maakt **geen** verbinding met het deck: het haalt de beelden bij de app op (`/api/aideck/raw`, zoals `camera.get_frame()`) en geeft de uitkomst terug. Er wordt niets opgeslagen en geen enkele persoon herkend.
+
+- Maak de omgeving en de modelbestanden eerst klaar, zie "Handgebaren (beta)" hierboven (`.venv-gebaren`, `hand_landmarker.task`; voor gezichten ook `blaze_face_short_range.tflite`, beide in `tools/models/`).
+- Zet de camera aan en klik bij het camerabeeld onder de 3D-weergave op **Herkenning: uit** (standaard uit, wordt niet onthouden). Het paneel toont een regel met het gebaar, of er een gezicht is en de beelden per seconde, en kaders om de hand (groen) en het gezicht (oranje). Alles is als BETA gemarkeerd.
+- Ontbreekt `.venv-gebaren`, mediapipe of een modelbestand, dan staat in het paneel wat er ontbreekt en werkt de app gewoon door. Een fout of crash van het proces stopt alleen de herkenning. Ontbreekt alleen het gezichtsmodel, dan werken de gebaren en staat "gezichten uit" in de regel.
+- Het proces stopt bij Camera uit, bij Herkenning uit, bij het stoppen van de app, en als de app niet meer bereikbaar is (geen weesproces). Controleren op de pc: `pgrep -af gesture_worker` mag daarna niets tonen.
+- In scripts: `cf_script.camera.get_gesture()` geeft `"open_hand"`, `"fist"`, `"thumb_up"`, `"point_left"`, `"point_right"`, `"point_up"`, `"point_down"` of `"unknown"`, en `None` bij geen hand of als de herkenning uit staat. `cf_script.camera.face_present()` geeft `True` of `False`. De herkenning moet dan aan staan. Voorbeeld: `17_gebaar_lezen.py`.

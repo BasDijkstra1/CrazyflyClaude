@@ -110,5 +110,33 @@ class _Camera:
             h, w = int(r.headers["X-Height"]), int(r.headers["X-Width"])
             return np.frombuffer(r.read(), dtype=np.uint8).reshape(h, w).copy()
 
+    def _gesture(self):
+        """Uitkomst van de herkenning (beta) of None als die uit staat of niets ziet."""
+        r = self._get("/api/gesture/status")
+        if r is None:
+            return None
+        with r:
+            try:
+                st = json.loads(r.read())
+            except ValueError:
+                return None
+        return st.get("result") if st.get("state") == "running" else None
+
+    def get_gesture(self):
+        """Herkend gebaar als tekst ("open_hand", "fist", "thumb_up", "point_left", "point_right", "point_up", "point_down",
+        "unknown"), of None bij geen hand, geen beeld of als de herkenning uit staat.
+
+        BETA, alleen tonen: zet de herkenning eerst aan in het paneel (knop "Herkenning (beta)" bij het camerabeeld).
+        """
+        r = self._gesture()
+        g = r.get("gesture") if r else None
+        return None if g in (None, "none") else g
+
+    def face_present(self):
+        """True als er een gezicht te zien is (alleen opmerken, geen herkenning van personen). False bij geen gezicht, of als
+        de herkenning of de gezichtsdetectie uit staat. BETA: zet de herkenning eerst aan in het paneel."""
+        r = self._gesture()
+        return bool(r and r.get("face") and r["face"].get("present"))
+
 
 camera = _Camera()

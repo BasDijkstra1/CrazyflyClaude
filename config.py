@@ -16,6 +16,10 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+# BETA: Python van de aparte omgeving voor de herkenning van gebaren en gezichten (de app zelf heeft mediapipe niet nodig).
+# Aanpassen kan hier of met de omgevingsvariabele CF_GESTURE_PYTHON.
+GESTURE_PYTHON = os.environ.get("CF_GESTURE_PYTHON") or os.path.join(
+    ROOT, ".venv-gebaren", "Scripts" if os.name == "nt" else "bin", "python.exe" if os.name == "nt" else "python")
 SETTINGS_FILE = os.environ.get("CF_SETTINGS_FILE") or os.path.join(ROOT, "settings.json")
 
 # ---------------------------------------------------------------------------

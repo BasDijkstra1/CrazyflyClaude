@@ -22,6 +22,7 @@ from aiohttp import WSMsgType, web
 import config
 from core.errors import explain
 from gui import admin, api, buzz
+from gui.gesture import GestureRunner
 from gui import scripts as scripts_mod
 from gui.hub import Hub
 
@@ -263,12 +264,33 @@ async def aideck_set(request):
         return web.json_response({"ok": False, "error": "Ongeldig IP-adres of poort"})
     enabled = bool(msg.get("enabled"))
     hub.aideck.configure(enabled, host, port, wifi_auto=config.AIDECK_WIFI_AUTO)
+    if not enabled:
+        request.app["gesture"].stop()           # de herkenning stopt mee met de camera
     if enabled != config.AIDECK_ENABLED:      # de keuze blijft na een herstart: Uit blijft uit
         new = config.current_settings()
         new["AIDECK_ENABLED"] = enabled
         for e in config.save(new):
             hub.log(f"Camera-instelling niet opgeslagen: {e}", "warn")
     return web.json_response({"ok": True, **hub.aideck.status()})
+
+
+async def gesture_status(request):
+    """BETA: uitkomst van de herkenning van gebaren en gezichten (alleen tonen). Voor het paneel en voor scripts."""
+    hub = request.app["hub"]
+    return web.json_response(request.app["gesture"].status(camera_on=hub.aideck.enabled))
+
+
+async def gesture_set(request):
+    """BETA: herkenning aan of uit. Staat standaard uit en onthoudt dat niet; vereist een camera die aan staat."""
+    hub, runner = request.app["hub"], request.app["gesture"]
+    try:
+        enabled = bool((await request.json()).get("enabled"))
+    except (ValueError, TypeError, AttributeError):
+        return web.json_response({"ok": False, "errors": ["Ongeldige gegevens"]})
+    if enabled and not hub.aideck.enabled:
+        return web.json_response({"ok": False, "errors": ["Zet eerst de camera aan"], **runner.status(camera_on=False)})
+    runner.start() if enabled else runner.stop()
+    return web.json_response({"ok": True, **runner.status(camera_on=hub.aideck.enabled)})
 
 
 async def aideck_frame(request):
@@ -342,6 +364,7 @@ async def on_startup(app):
 async def on_shutdown(app):
     hub = app["hub"]
     buzz.stop()
+    app["gesture"].stop(blocking=True)         # eerst de herkenning: geen proces laten staan
     hub.aideck.stop()
     hub.mission.stop()
     await app["scripts"].stop()
@@ -359,6 +382,8 @@ def create_app(sim):
     app = web.Application(middlewares=[api.security, no_cache])
     app["hub"] = Hub(sim)
     app["hub"].app = app
+    app["gesture"] = GestureRunner(lambda: f"http://127.0.0.1:{os.environ.get('CF_PANEL_PORT', admin.get('port'))}",
+                                   log=app["hub"].log)      # BETA, standaard uit
     app["scripts"] = scripts_mod.ScriptRunner(
         app["hub"], sim, lambda payload: broadcast(app, json.dumps(payload)))
     api.setup_routes(app)
@@ -371,6 +396,8 @@ def create_app(sim):
     app.router.add_get("/api/camera/{drone}", camera_frame)
     app.router.add_get("/api/aideck/status", aideck_status)
     app.router.add_post("/api/aideck", aideck_set)
+    app.router.add_get("/api/gesture/status", gesture_status)
+    app.router.add_post("/api/gesture", gesture_set)
     app.router.add_get("/api/aideck/frame", aideck_frame)
     app.router.add_get("/api/aideck/raw", aideck_raw)
     app.router.add_static("/web/", WEB_DIR)
