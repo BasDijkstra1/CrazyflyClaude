@@ -138,3 +138,7 @@ Bestand: gui/gesture.py, gui/server.py, tools/gesture_worker.py, web/aideck.js, 
 #033 | Vliegen op handgebaren (script 18, beta.10): echte test | Status: open
 Omschrijving: Alleen getest met nagemaakte gebaren en klok (test_gebaar_vliegen.py) en droog. Niet getest: echt vliegen, de hoogteschatting (uit snelheid x tijd, niet gemeten), of Stop (Ctrl+C, daarna hard doden na ~2 s) de landing afmaakt, Noodstop, en de afstelling van snelheid en stapgrootte. Eerst DROOG=True met een drone op tafel, dan buiten met de noodstop binnen bereik.
 Bestand: standaard_scripts/18_vliegen_op_gebaren.py, test_gebaar_vliegen.py
+
+#034 | Nieuwe gebaren en manoeuvres (beta.11): echte test | Status: open
+Omschrijving: Alleen getest met nagemaakte punten, klok en drone. Niet getest: herkenning van 1 tot 4 vingers en duim omlaag met een echte hand (drempels FINGER_MARGIN, FINGER_HYST, hoeken in tools/gesture_profiles.py zijn geschat, vooral voor het deck), verwarring open hand met duim half in (wordt 4 vingers), de manoeuvres met een echte drone (draaien met 45 graden/s, knikken 0,2 m, schudden 25 graden; MotionCommander blokkeert tijdens het manoeuvre, dus alleen Stop (Ctrl+C) en Noodstop grijpen dan in), en de geschatte hoogte. Wijzen omhoog (point_up) bestaat niet meer: dat is nu 1 vinger. Eerst DROOG=True.
+Bestand: tools/gesture_logic.py, tools/gesture_profiles.py, standaard_scripts/18_vliegen_op_gebaren.py, tests

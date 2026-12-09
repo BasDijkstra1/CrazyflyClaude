@@ -52,7 +52,8 @@ def build_result(stable, hand, hand_box, face_on, face_stable, face, face_box, f
     out = {"gesture": stable, "gesture_nl": g.NAMES_NL.get(stable, stable), "fps": round(fps, 1), "w": w, "h": h,
            "hand": None, "face": None}
     if hand is not None and hand.x is not None:
-        out["hand"] = {"gesture_now": hand.gesture, "x": hand.x, "y": hand.y, "size": hand.size, "distance": hand.distance, "box": hand_box}
+        out["hand"] = {"gesture_now": hand.gesture, "x": hand.x, "y": hand.y, "size": hand.size, "distance": hand.distance, "box": hand_box,
+                       "fingers": hand.fingers, "thumb_out": hand.thumb_out}
     if face_on:
         out["face"] = {"present": bool(face_stable), "x": face.x if face_stable else None, "y": face.y if face_stable else None,
                        "size": face.size if face_stable else None, "box": face_box if face_stable else None}
@@ -124,6 +125,7 @@ def main():
 
     cfg = profiles.PROFILES["aideck"]
     deb, tracker, fps = g.Debouncer(args.frames), fl.FaceTracker(args.frames), fl.FpsCounter()
+    memo = {}
     ppid, seq, t0, last_out, down_since = os.getppid(), -1, time.monotonic(), 0.0, None
     try:
         while True:
@@ -147,7 +149,9 @@ def main():
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             res = hands.detect_for_video(image, ts)
             pts = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else None
-            st = g.classify(pts, aspect=w / h, cfg=cfg) if pts else g.HandState()
+            if not pts:
+                memo.clear()
+            st = g.classify(pts, aspect=w / h, cfg=cfg, memo=memo) if pts else g.HandState()
             stable = deb.update(st.gesture)
             fstate, fbox = fl.FaceState(), None
             if faces is not None:

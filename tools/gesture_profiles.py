@@ -1,19 +1,29 @@
 """
 BETA: drempels per beeldbron. Zo kun je de deckwaarden aanpassen zonder de webcamwaarden te veranderen.
 
-"webcam" = lege cfg: de waarden bovenin tools/gesture_logic.py gelden. "aideck" = een schatting voor het kleine, grijze,
+"webcam" = de standaardwaarden uit tools/gesture_logic.py, hier uitgeschreven voor de hoeken en hysterese. "aideck" = een schatting voor het kleine, grijze,
 groothoek-beeld van het deck (320x320): meer ruis in de punten, dus ruimere marges, en de hand lijkt kleiner. Deze
 getallen zijn nog NIET met een echt deck afgesteld. Pas ze hier aan, of tijdelijk met --drempel NAAM=WAARDE.
 """
 
 PROFILES = {
-    "webcam": {},
+    "webcam": {
+        "FINGER_HYST": 0.05, "THUMB_HYST": 0.10,
+        "ONE_ANGLE": 25.0,    # graden van recht omhoog: 1 vinger
+        "SIDE_ANGLE": 35.0,   # graden van horizontaal: wijzen links of rechts
+        "DOWN_ANGLE": 35.0,   # graden van recht omlaag: wijzen omlaag
+    },
     "aideck": {
         "FINGER_MARGIN": 0.16,    # webcam 0,10: een gestrekte vinger moet duidelijker gestrekt zijn
         "THUMB_OUT": 0.95,        # webcam 0,85
         "THUMB_UP_RISE": 0.90,    # webcam 0,80
         "CLOSE_SIZE": 0.18,       # palmlengte als deel van de beeldhoogte; groothoek: de hand is sneller klein
         "FAR_SIZE": 0.07,
+        "FINGER_HYST": 0.08,      # grotere hysterese: het kleine grijze beeld ruist meer
+        "THUMB_HYST": 0.15,
+        "ONE_ANGLE": 35.0,        # ruimere hoeken (+ ONE_ANGLE + SIDE_ANGLE blijft onder 90, zodat de zones nooit overlappen)
+        "SIDE_ANGLE": 40.0,
+        "DOWN_ANGLE": 40.0,
     },
 }
 

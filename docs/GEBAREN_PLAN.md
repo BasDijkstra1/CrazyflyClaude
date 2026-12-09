@@ -23,7 +23,9 @@ De firmware stopt de motoren als er te lang geen setpoint binnenkomt (de command
 | vuist | landen |
 | duim omhoog | opstijgen (alleen vanaf de grond, vaste hoogte) |
 | wijzen links / rechts | kleine stap links / rechts |
-| wijzen omhoog / omlaag | iets hoger / lager (binnen MAX_HEIGHT) |
+| duim omhoog / omlaag | iets hoger / lager (binnen MAX_HEIGHT) |
+| 1 / 2 vingers | 360 graden draaien links / rechts (beta.11, script 18) |
+| 3 / 4 vingers | ja-knikje / nee-schudden (beta.11, script 18) |
 | geen hand | hoveren; na 1 s zonder hand landen |
 
 - Handpositie (x, y) kan later een zachte besturing geven (hand volgen), de afstandsmaat (handgrootte) vooruit/achteruit. Eerst alleen vaste commando's.

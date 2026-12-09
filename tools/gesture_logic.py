@@ -9,26 +9,36 @@ Invoer: 21 punten (x, y), genormaliseerd 0 tot 1 over het beeld, in de volgorde 
 Het beeld wordt gezien zoals de gebruiker het ziet (spiegelbeeld, zoals een selfie). Heb je het ruwe, niet
 gespiegelde camerabeeld, geef dan mirror=True mee.
 
-Gebaren: open_hand, fist, thumb_up, point_left, point_right, point_up, point_down, unknown (een hand maar geen
-herkenbaar gebaar) en none (geen hand). "Links" en "rechts" zijn die van de gebruiker.
+Gebaren: open_hand (5 vingers), fist, thumb_up, thumb_down, one_finger (wijsvinger omhoog), two_fingers, three_fingers,
+four_fingers (duim tegen de hand), point_left, point_right, point_down (wijsvinger opzij of omlaag), unknown (een hand
+maar geen herkenbaar gebaar) en none (geen hand). "Links" en "rechts" zijn die van het beeld (zie mirror).
+Wijsvinger alleen: binnen ONE_ANGLE graden van recht omhoog is het one_finger, binnen SIDE_ANGLE graden van horizontaal
+is het point_left/right, binnen DOWN_ANGLE graden van recht omlaag point_down; ertussen is het unknown, dus de zones
+overlappen nooit (ONE_ANGLE + SIDE_ANGLE < 90). Het aantal gestrekte vingers krijgt hysterese via `memo`.
 """
 
 import math
 
 NONE, UNKNOWN = "none", "unknown"
-OPEN, FIST, THUMB_UP = "open_hand", "fist", "thumb_up"
-POINT_LEFT, POINT_RIGHT, POINT_UP, POINT_DOWN = "point_left", "point_right", "point_up", "point_down"
+OPEN, FIST, THUMB_UP, THUMB_DOWN = "open_hand", "fist", "thumb_up", "thumb_down"
+ONE, TWO, THREE, FOUR = "one_finger", "two_fingers", "three_fingers", "four_fingers"
+POINT_LEFT, POINT_RIGHT, POINT_DOWN = "point_left", "point_right", "point_down"
 
 NAMES_NL = {
     NONE: "geen hand", UNKNOWN: "onbekend gebaar", OPEN: "open hand", FIST: "vuist", THUMB_UP: "duim omhoog",
-    POINT_LEFT: "wijzen naar links", POINT_RIGHT: "wijzen naar rechts", POINT_UP: "wijzen omhoog",
-    POINT_DOWN: "wijzen omlaag",
+    POINT_LEFT: "wijzen naar links", POINT_RIGHT: "wijzen naar rechts", POINT_DOWN: "wijzen omlaag",
+    THUMB_DOWN: "duim omlaag", ONE: "1 vinger", TWO: "2 vingers", THREE: "3 vingers", FOUR: "4 vingers",
 }
 
 # Alle drempels staan hier. Afstanden zijn gedeeld door de lengte van de handpalm (pols tot middelvinger-knokkel).
 FINGER_MARGIN = 0.10      # een vinger is gestrekt als zijn top zoveel palm verder van de pols zit dan zijn eerste kootje
 THUMB_OUT = 0.85          # duim is "uit" als zijn top zo ver van de knokkel van de pink zit
-THUMB_UP_RISE = 0.80      # en bij duim omhoog moet de top zoveel palm boven zijn knokkel staan
+THUMB_UP_RISE = 0.80      # en bij duim omhoog (of omlaag) moet de top zoveel palm boven (onder) zijn knokkel staan
+FINGER_HYST = 0.05        # hysterese: een gestrekte vinger blijft gestrekt tot hij FINGER_MARGIN - dit onderschrijdt
+THUMB_HYST = 0.10         # idem voor de duim (THUMB_OUT - dit)
+ONE_ANGLE = 25.0          # graden: wijsvinger zo dicht bij verticaal omhoog is "1 vinger"
+SIDE_ANGLE = 35.0         # graden: zo dicht bij horizontaal is het wijzen naar links of rechts
+DOWN_ANGLE = 35.0         # graden: zo dicht bij recht omlaag is het wijzen omlaag
 CLOSE_SIZE, FAR_SIZE = 0.22, 0.10   # palmlengte (deel van de beeldhoogte): groter is dichtbij, kleiner is ver weg
 
 WRIST, THUMB_MCP, THUMB_IP, THUMB_TIP = 0, 2, 3, 4
@@ -38,8 +48,9 @@ FINGERS = {"index": (5, 6, 8), "middle": (9, 10, 12), "ring": (13, 14, 16), "pin
 class HandState:
     """Wat er in één beeld te zien is: gebaar, positie (x, y van 0 tot 1) en een grove afstandsmaat."""
 
-    def __init__(self, gesture=NONE, x=None, y=None, size=None, distance=None):
+    def __init__(self, gesture=NONE, x=None, y=None, size=None, distance=None, fingers=None, thumb_out=None):
         self.gesture, self.x, self.y, self.size, self.distance = gesture, x, y, size, distance
+        self.fingers, self.thumb_out = fingers, thumb_out      # aantal gestrekte vingers (zonder duim) en of de duim uit is
 
     def __repr__(self):
         return f"HandState({self.gesture}, x={self.x}, y={self.y}, size={self.size}, distance={self.distance})"
@@ -58,11 +69,12 @@ def distance_label(size, close=None, far=None):
     return "dichtbij" if size >= close else "ver" if size <= far else "midden"
 
 
-def classify(points, mirror=False, aspect=4 / 3, cfg=None):
+def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
     """
     Gebaar uit 21 punten. aspect is breedte / hoogte van het beeld, nodig omdat x en y elk over hun eigen as
     van 0 tot 1 lopen. cfg (dict) overschrijft drempels (FINGER_MARGIN, THUMB_OUT, THUMB_UP_RISE, CLOSE_SIZE,
-    FAR_SIZE), bijv. voor het deckbeeld; zonder cfg gelden de webcamwaarden hierboven. Geeft altijd een HandState; ongeldige of ontbrekende invoer geeft "none".
+    FAR_SIZE, FINGER_HYST, THUMB_HYST, ONE_ANGLE, SIDE_ANGLE, DOWN_ANGLE), bijv. voor het deckbeeld; memo (een dict die de
+    aanroeper bewaart tussen beelden) geeft hysterese op de vingers; wis hem als er geen hand is; zonder cfg gelden de webcamwaarden hierboven. Geeft altijd een HandState; ongeldige of ontbrekende invoer geeft "none".
     """
     c = cfg or {}
     margin, t_out, t_rise = c.get("FINGER_MARGIN", FINGER_MARGIN), c.get("THUMB_OUT", THUMB_OUT), c.get("THUMB_UP_RISE", THUMB_UP_RISE)
@@ -82,26 +94,48 @@ def classify(points, mirror=False, aspect=4 / 3, cfg=None):
     cy = sum(pts[i][1] for i in (0, 5, 9, 13, 17)) / 5
     state = HandState(UNKNOWN, round(cx, 3), round(cy, 3), round(palm, 3), distance_label(palm, c.get("CLOSE_SIZE"), c.get("FAR_SIZE")))   # palm in beeldhoogtes
 
+    memo = {} if memo is None else memo
+    hyst, t_hyst = c.get("FINGER_HYST", FINGER_HYST), c.get("THUMB_HYST", THUMB_HYST)
     ext = {}
     for name, (mcp, pip, tip) in FINGERS.items():
-        ext[name] = _d(pts[tip], pts[WRIST], aspect) - _d(pts[pip], pts[WRIST], aspect) > margin * palm
-    thumb_out = _d(pts[THUMB_TIP], pts[17], aspect) / palm > t_out
+        diff = (_d(pts[tip], pts[WRIST], aspect) - _d(pts[pip], pts[WRIST], aspect)) / palm
+        ext[name] = diff > (margin - hyst if memo.get(name) else margin)
+        memo[name] = ext[name]
+    ratio = _d(pts[THUMB_TIP], pts[17], aspect) / palm
+    thumb_out = ratio > (t_out - t_hyst if memo.get("thumb") else t_out)
+    memo["thumb"] = thumb_out
     dx = (pts[THUMB_TIP][0] - pts[THUMB_MCP][0]) * aspect
     dy = pts[THUMB_MCP][1] - pts[THUMB_TIP][1]      # y wijst omlaag: boven de knokkel is positief
-    thumb_up = thumb_out and dy / palm > t_rise and abs(dy) > abs(dx)
+    vertical = thumb_out and abs(dy) > abs(dx)
+    n = sum(ext.values())
+    pattern = (ext["index"], ext["middle"], ext["ring"], ext["pinky"])
+    state.fingers, state.thumb_out = n, thumb_out
 
-    others_curled = not (ext["middle"] or ext["ring"] or ext["pinky"])
-    if all(ext.values()):
-        state.gesture = OPEN
-    elif ext["index"] and others_curled:
+    if n == 4:
+        state.gesture = OPEN if thumb_out else FOUR
+    elif pattern == (True, True, True, False):
+        state.gesture = THREE
+    elif pattern == (True, True, False, False):
+        state.gesture = TWO
+    elif pattern == (True, False, False, False):
         vx = (pts[8][0] - pts[5][0]) * aspect
         vy = pts[8][1] - pts[5][1]
-        if abs(vx) > abs(vy):
-            state.gesture = POINT_RIGHT if vx > 0 else POINT_LEFT
+        ang = math.degrees(math.atan2(-vy, vx))          # 90 = recht omhoog, 0 = rechts, 180 = links, -90 = omlaag
+        if abs(ang - 90) <= c.get("ONE_ANGLE", ONE_ANGLE):
+            state.gesture = ONE
+        elif abs(ang) <= c.get("SIDE_ANGLE", SIDE_ANGLE):
+            state.gesture = POINT_RIGHT
+        elif 180 - abs(ang) <= c.get("SIDE_ANGLE", SIDE_ANGLE):
+            state.gesture = POINT_LEFT
+        elif abs(ang + 90) <= c.get("DOWN_ANGLE", DOWN_ANGLE):
+            state.gesture = POINT_DOWN
+    elif n == 0:
+        if vertical and dy / palm > t_rise:
+            state.gesture = THUMB_UP
+        elif vertical and dy / palm < -t_rise:
+            state.gesture = THUMB_DOWN
         else:
-            state.gesture = POINT_DOWN if vy > 0 else POINT_UP
-    elif not any(ext.values()):
-        state.gesture = THUMB_UP if thumb_up else FIST
+            state.gesture = FIST
     return state
 
 
@@ -136,4 +170,6 @@ def describe(gesture, state=None):
     text = NAMES_NL.get(gesture, gesture)
     if state is not None and state.x is not None:
         text += f"  x={state.x:.2f} y={state.y:.2f}  afstand={state.distance} (hand {state.size:.2f})"
+        if state.fingers is not None:
+            text += f"  vingers={state.fingers} duim={'uit' if state.thumb_out else 'in'}"
     return text

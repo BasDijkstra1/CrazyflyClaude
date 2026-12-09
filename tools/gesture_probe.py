@@ -108,6 +108,7 @@ def main():
 
     show = not args.headless
     deb, face_trk, fps = g.Debouncer(args.frames), fl.FaceTracker(args.frames), fl.FpsCounter()
+    memo = {}
     last_text, t0 = None, time.monotonic()
     print(f"Gestart met bron {args.bron}" + (f" ({args.host}:{args.poort}, vergroting {scale:g}x)" if deck else "") +
           ". Stoppen met Ctrl+C" + (" of q/Esc in het venster." if show else "."))
@@ -129,7 +130,9 @@ def main():
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             res = hands.detect_for_video(image, ts)
             pts = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else None
-            st = g.classify(pts, aspect=w / h, cfg=cfg) if pts else g.HandState()
+            if not pts:
+                memo.clear()
+            st = g.classify(pts, aspect=w / h, cfg=cfg, memo=memo) if pts else g.HandState()
             stable = deb.update(st.gesture)
             fstate, fstable = fl.FaceState(), False
             if faces is not None:
@@ -143,14 +146,14 @@ def main():
                 text = g.describe(stable, st if st.x is not None else None)
                 if faces is not None:
                     text += f" | {fl.face_text(fstable, fstate)}"
-                print(f"{text} | {rate:.0f} beelden/s" + (f" | hand {st.size:.2f}" if st.size is not None else ""), flush=True)
+                print(f"{text} | {rate:.0f} beelden/s" + (f" | hand {st.size:.2f} | vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" if st.size is not None else ""), flush=True)
                 last_text = key
             if show:
                 if pts:
                     for x, y in pts:
                         cv2.circle(bgr, (int(x * w), int(y * h)), 3, (0, 255, 0), -1)
                 label = g.NAMES_NL.get(stable, stable) + ("" if stable == st.gesture else f"   (nu: {g.NAMES_NL.get(st.gesture)})")
-                label += f"   {rate:.0f}/s" + (f"   hand {st.size:.2f}" if st.size is not None else "")
+                label += f"   {rate:.0f}/s" + (f"   hand {st.size:.2f}   vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" if st.size is not None else "")
                 cv2.rectangle(bgr, (0, 0), (w, 36), (0, 0, 0), -1)
                 cv2.putText(bgr, label, (8, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                 if faces is not None and fstate.present:

@@ -123,8 +123,8 @@ class _Camera:
         return st.get("result") if st.get("state") == "running" else None
 
     def get_gesture(self):
-        """Herkend gebaar als tekst ("open_hand", "fist", "thumb_up", "point_left", "point_right", "point_up", "point_down",
-        "unknown"), of None bij geen hand, geen beeld of als de herkenning uit staat.
+        """Herkend gebaar als tekst ("open_hand", "fist", "thumb_up", "thumb_down", "one_finger", "two_fingers", "three_fingers",
+        "four_fingers", "point_left", "point_right", "point_down", "unknown"), of None bij geen hand, geen beeld of als de herkenning uit staat.
 
         BETA, alleen tonen: zet de herkenning eerst aan in het paneel (knop "Herkenning (beta)" bij het camerabeeld).
         """

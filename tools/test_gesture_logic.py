@@ -53,6 +53,8 @@ def hand(fingers=(1, 1, 1, 1), thumb="in", point=None, cx=0.5, cy=0.6, scale=0.2
         raw[3], raw[4] = pos(-0.35, -0.60), pos(-0.20, -0.65)
     elif thumb == "side":
         raw[3], raw[4] = pos(-0.95, -0.55), pos(-1.35, -0.60)
+    elif thumb == "down":
+        raw[3], raw[4] = pos(-0.60, -0.05), pos(-0.62, 0.35)
     else:  # up
         raw[3], raw[4] = pos(-0.60, -1.05), pos(-0.62, -1.55)
     if point is not None:
@@ -62,29 +64,94 @@ def hand(fingers=(1, 1, 1, 1), thumb="in", point=None, cx=0.5, cy=0.6, scale=0.2
     return [(cx + x * pal / aspect, cy + y * pal) for x, y in raw]
 
 
+def rot(deg):
+    """Richting van de wijsvinger, deg graden rechts van recht omhoog (0 = omhoog, 90 = rechts), als (dx, dy) met y omlaag."""
+    return (math.sin(math.radians(deg)), -math.cos(math.radians(deg)))
+
+
 def gesture(pts, **kw):
     return g.classify(pts, **kw).gesture
 
 
 print("Gebaren")
 check("open hand", gesture(hand((1, 1, 1, 1), "side")) == g.OPEN)
-check("open hand met duim tegen de hand", gesture(hand((1, 1, 1, 1), "in")) == g.OPEN)
+check("4 vingers: duim tegen de hand", gesture(hand((1, 1, 1, 1), "in")) == g.FOUR)
 check("vuist", gesture(hand((0, 0, 0, 0), "in")) == g.FIST)
 check("duim omhoog", gesture(hand((0, 0, 0, 0), "up")) == g.THUMB_UP)
 check("vuist met duim opzij is geen duim omhoog", gesture(hand((0, 0, 0, 0), "side")) == g.FIST)
-check("wijzen omhoog", gesture(hand((1, 0, 0, 0), "in")) == g.POINT_UP)
+check("1 vinger omhoog", gesture(hand((1, 0, 0, 0), "in")) == g.ONE)
 check("wijzen omlaag", gesture(hand((1, 0, 0, 0), "in", point=(0, 1))) == g.POINT_DOWN)
 check("wijzen naar rechts", gesture(hand((1, 0, 0, 0), "in", point=(1, 0))) == g.POINT_RIGHT)
 check("wijzen naar links", gesture(hand((1, 0, 0, 0), "in", point=(-1, 0))) == g.POINT_LEFT)
-check("wijzen met duim uit blijft wijzen", gesture(hand((1, 0, 0, 0), "side")) == g.POINT_UP)
-check("twee vingers is geen bekend gebaar", gesture(hand((1, 1, 0, 0), "in")) == g.UNKNOWN)
-check("drie vingers is geen bekend gebaar", gesture(hand((1, 1, 1, 0), "in")) == g.UNKNOWN)
+check("1 vinger met duim uit blijft 1 vinger", gesture(hand((1, 0, 0, 0), "side")) == g.ONE)
 check("alleen pink is geen bekend gebaar", gesture(hand((0, 0, 0, 1), "in")) == g.UNKNOWN)
 
+print("Nieuwe gebaren")
+check("2 vingers", gesture(hand((1, 1, 0, 0), "in")) == g.TWO)
+check("2 vingers met duim uit", gesture(hand((1, 1, 0, 0), "side")) == g.TWO)
+check("3 vingers", gesture(hand((1, 1, 1, 0), "in")) == g.THREE)
+check("4 vingers", gesture(hand((1, 1, 1, 1), "in")) == g.FOUR)
+check("5 vingers is open hand", gesture(hand((1, 1, 1, 1), "side")) == g.OPEN)
+check("duim omlaag", gesture(hand((0, 0, 0, 0), "down")) == g.THUMB_DOWN)
+check("duim omlaag is geen duim omhoog en omgekeerd", gesture(hand((0, 0, 0, 0), "down")) != g.THUMB_UP and gesture(hand((0, 0, 0, 0), "up")) != g.THUMB_DOWN)
+check("vreemde combinatie (alleen pink) blijft onbekend", gesture(hand((0, 0, 0, 1), "in")) == g.UNKNOWN)
+check("wijs en ring zonder middel blijft onbekend", gesture(hand((1, 0, 1, 0), "in")) == g.UNKNOWN)
+st = g.classify(hand((1, 1, 0, 0), "in"))
+check("vingertelling staat in de uitkomst", st.fingers == 2 and st.thumb_out is False, str(st.fingers))
+check("tekst toont vingers", "vingers=2" in g.describe(g.TWO, st))
+
+print("Verwarring: 1 vinger, wijzen en duim")
+check("1 vinger omhoog is niet wijzen", gesture(hand((1, 0, 0, 0), "in")) == g.ONE)
+check("wijzen links is niet 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=(-1, 0))) == g.POINT_LEFT)
+check("wijsvinger op 45 graden (tussen omhoog en opzij) is onbekend, niet fout", gesture(hand((1, 0, 0, 0), "in", point=rot(45))) == g.UNKNOWN)
+check("duim omhoog met gesloten vingers is geen 1 vinger", gesture(hand((0, 0, 0, 0), "up")) == g.THUMB_UP)
+check("wijsvinger met duim omhoog (pistool) is 1 vinger, geen duim omhoog", gesture(hand((1, 0, 0, 0), "up")) == g.ONE)
+for prof in ("webcam", "aideck"):
+    import gesture_profiles as P
+    c = P.PROFILES[prof]
+    check(f"profiel {prof}: de hoekzones overlappen niet", c["ONE_ANGLE"] + c["SIDE_ANGLE"] < 90 and c["SIDE_ANGLE"] + c["DOWN_ANGLE"] < 90)
+sweep = {}
+for deg in range(0, 360, 5):
+    sweep[deg] = gesture(hand((1, 0, 0, 0), "in", point=rot(deg)))
+check("rondje draaien geeft elke hoek hooguit één gebaar en geen vreemde sprongen",
+      sweep[0] == g.ONE and sweep[90] == g.POINT_RIGHT and sweep[180] == g.POINT_DOWN and sweep[270] == g.POINT_LEFT, str({k: v for k, v in sweep.items() if k % 90 == 0}))
+check("de overgang van omhoog naar rechts gaat via onbekend", [sweep[d] for d in range(0, 95, 5)][0] == g.ONE and g.UNKNOWN in [sweep[d] for d in range(20, 70, 5)])
+check("deckprofiel: 30 graden naast omhoog is nog 1 vinger (ruimer)", g.classify(hand((1, 0, 0, 0), "in", point=rot(30)), cfg=P.PROFILES["aideck"]).gesture == g.ONE)
+check("webcamprofiel: 30 graden naast omhoog is al onbekend", g.classify(hand((1, 0, 0, 0), "in", point=rot(30)), cfg=P.PROFILES["webcam"]).gesture == g.UNKNOWN)
+
+print("Hysterese op de vingers")
+memo = {}
+a = hand((1, 1, 0, 0), "in")
+check("begin: 2 vingers", g.classify(a, memo=memo).fingers == 2)
+# middelvinger net onder de aan-drempel, maar nog boven de uit-drempel: blijft gestrekt met memo, valt af zonder
+wob = [list(p) for p in a]
+tip, pip = 12, 10
+# trek de top van de middelvinger terug tot het verschil net onder FINGER_MARGIN valt (gemeten in palmlengtes)
+import copy
+def with_mid_diff(diff):
+    pts = [list(p) for p in a]
+    wr = pts[0]
+    palm = math.hypot((pts[0][0] - pts[9][0]) * 4 / 3, pts[0][1] - pts[9][1])
+    ux, uy = (pts[10][0] - wr[0]), (pts[10][1] - wr[1])
+    d0 = math.hypot(ux * 4 / 3, uy)
+    k = (d0 + diff * palm) / d0
+    pts[12] = [wr[0] + ux * k, wr[1] + uy * k]
+    return [tuple(p) for p in pts]
+mid = with_mid_diff((g.FINGER_MARGIN + g.FINGER_MARGIN - g.FINGER_HYST) / 2)
+check("tussen uit- en aandrempel blijft het aantal staan (geen flikkering)", g.classify(mid, memo=memo).fingers == 2)
+check("zonder geheugen telt de vinger daar niet mee", g.classify(mid).fingers == 1)
+low = with_mid_diff(0.0)
+check("ver onder de uitdrempel valt de vinger af", g.classify(low, memo=memo).fingers == 1)
+check("en komt pas terug boven de aandrempel", g.classify(mid, memo=memo).fingers == 1 and g.classify(a, memo=memo).fingers == 2)
+seq = [mid, a, mid, mid, a]
+memo = {}
+g.classify(a, memo=memo)
+check("ruis rond de drempel geeft vanaf het geheugen een stabiel aantal", len({g.classify(x, memo=memo).fingers for x in seq}) == 1)
+
 print("Grenzen")
-check("schuin wijzen: iets meer omhoog dan opzij is omhoog", gesture(hand((1, 0, 0, 0), "in", point=(0.8, -1))) == g.POINT_UP)
-check("schuin wijzen: iets meer opzij is rechts", gesture(hand((1, 0, 0, 0), "in", point=(1, -0.8))) == g.POINT_RIGHT)
-check("andere beeldverhouding (16:9) geeft hetzelfde", gesture(hand((1, 0, 0, 0), aspect=16 / 9), aspect=16 / 9) == g.POINT_UP)
+check("schuin 20 graden naast omhoog is nog 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=rot(20))) == g.ONE)
+check("schuin 30 graden onder horizontaal... rechts", gesture(hand((1, 0, 0, 0), "in", point=rot(90 - 30))) == g.POINT_RIGHT)
+check("andere beeldverhouding (16:9) geeft hetzelfde", gesture(hand((1, 0, 0, 0), aspect=16 / 9), aspect=16 / 9) == g.ONE)
 check("spiegelen draait links en rechts om",
       gesture(hand((1, 0, 0, 0), "in", point=(1, 0)), mirror=True) == g.POINT_LEFT)
 check("hand aan de rand van het beeld werkt", gesture(hand((0, 0, 0, 0), cx=0.1, cy=0.2)) == g.FIST)
@@ -126,7 +193,7 @@ seq = [g.FIST, g.FIST, g.THUMB_UP, g.FIST, g.FIST, g.THUMB_UP, g.FIST]
 check("wisselende beelden halen de teller telkens terug", all(d.update(x) == g.OPEN for x in seq))
 d = g.Debouncer(6)
 for _ in range(6):
-    d.update(g.POINT_UP)
+    d.update(g.ONE)
 for _ in range(6):
     d.update(g.NONE)
 check("geen hand telt ook pas na 6 beelden", d.current == g.NONE)

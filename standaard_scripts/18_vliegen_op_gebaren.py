@@ -1,5 +1,7 @@
-"""BETA: vlieg met handgebaren. Open hand = hoveren, vuist = landen, wijzen links of rechts = zijwaarts, wijzen omhoog of
-omlaag = hoger of lager. Geen vooruit of achteruit. Links en rechts zijn die van de drone (de camera kijkt naar voren).
+"""BETA: vlieg met handgebaren. Open hand = hoveren, vuist = landen, wijzen links of rechts = zijwaarts, duim omhoog of
+omlaag = hoger of lager. Manoeuvres (even vasthouden): 1 vinger = 360 graden naar links draaien, 2 vingers = 360 graden
+naar rechts, 3 vingers = ja-knikje (omhoog en omlaag), 4 vingers = nee-schudden (draaien links en rechts). Geen vooruit
+of achteruit. Links en rechts zijn die van de drone (de camera kijkt naar voren).
 Staat DROOG op True (standaard), dan print het script alleen wat het zou doen en vliegt er niets.
 Zet eerst de camera aan en dan de herkenning (knop "Herkenning" bij het camerabeeld). Houd de noodstop binnen bereik.
 Niveau: normaal."""
@@ -17,15 +19,57 @@ STAP = 0.5          # s, na elke stap kijkt hij opnieuw naar het gebaar
 MAX_STUK = 3.0      # s, zo lang mag een beweging aan een stuk duren; wissel van gebaar om weer te bewegen
 DRONE = "B"        # welke drone vliegt (die met het AI deck)
 MAX_TIJD = 90       # s, daarna landt hij vanzelf
+DRAAI_SNELHEID = 45     # graden/s bij draaien en schudden (laag; nooit meer dan DRAAI_MAX)
+KNIK_AFSTAND = 0.2      # m omhoog en omlaag bij een ja-knikje (2 keer)
+SCHUD_HOEK = 25         # graden links en rechts bij nee-schudden (2 keer)
+HOUD_MANOEUVRE = 0.8    # s een manoeuvregebaar vasthouden voor het start (langer dan gewone gebaren)
+WACHT_MANOEUVRE = 2.0   # s wachten na een manoeuvre voor het volgende kan
+MAX_MANOEUVRE = 25      # s, duurt een manoeuvre langer: landen
+VOOR_HOVER = 1.0        # s hoveren voor een manoeuvre begint
 GEEN_HAND_HOVER = 2.0   # s zonder hand: hoveren
 GEEN_HAND_LAND = 6.0    # s zonder hand: landen
 VERLIES_LAND = 1.0      # s zonder verse uitkomst van de herkenning (bovenop de 3 s die de app al wacht): landen
 # ---------------------
 
 SNELHEID_MAX = 0.3      # vast: hoger kan niet, wat je ook invult
+DRAAI_MAX = 90          # vast: graden/s
 BEWEGING = {"point_left": (0.0, 1.0, 0.0, "naar links"), "point_right": (0.0, -1.0, 0.0, "naar rechts"),
-            "point_up": (0.0, 0.0, 1.0, "omhoog"), "point_down": (0.0, 0.0, -1.0, "omlaag")}   # y is links (cflib)
+            "thumb_up": (0.0, 0.0, 1.0, "omhoog"), "thumb_down": (0.0, 0.0, -1.0, "omlaag")}   # y is links (cflib)
+MANOEUVRES = {"one_finger": "360 graden naar links draaien", "two_fingers": "360 graden naar rechts draaien",
+              "three_fingers": "ja-knikje", "four_fingers": "nee-schudden"}
 TIK = 0.1
+
+
+class ManoeuvreTeLang(Exception):
+    pass
+
+
+def manoeuvre(mc, naam, z, now, log):
+    """Voert een manoeuvre uit met bestaande MotionCommander-functies (turn_left, turn_right, up, down). Geeft de nieuwe hoogte."""
+    rate = max(1.0, min(DRAAI_SNELHEID, DRAAI_MAX))
+    v = max(0.01, min(SNELHEID, SNELHEID_MAX))
+    t0 = now()
+
+    def stap(tekst, f, *a):
+        log(f"  manoeuvre: {tekst}")
+        f(*a)
+        if now() - t0 > MAX_MANOEUVRE:
+            raise ManoeuvreTeLang(f"manoeuvre duurde langer dan {MAX_MANOEUVRE} s")
+
+    if naam == "one_finger":
+        stap(f"360 graden naar links met {rate:.0f} graden/s", mc.turn_left, 360, rate)
+    elif naam == "two_fingers":
+        stap(f"360 graden naar rechts met {rate:.0f} graden/s", mc.turn_right, 360, rate)
+    elif naam == "three_fingers":
+        for i in (1, 2):
+            stap(f"knik {i}: {KNIK_AFSTAND:.2f} m omhoog", mc.up, KNIK_AFSTAND, v)
+            stap(f"knik {i}: {KNIK_AFSTAND:.2f} m omlaag", mc.down, KNIK_AFSTAND, v)
+    elif naam == "four_fingers":
+        stap(f"schud 1: {SCHUD_HOEK} graden naar links", mc.turn_left, SCHUD_HOEK, rate)
+        stap(f"schud 1: {2 * SCHUD_HOEK} graden naar rechts", mc.turn_right, 2 * SCHUD_HOEK, rate)
+        stap(f"schud 2: {2 * SCHUD_HOEK} graden naar links", mc.turn_left, 2 * SCHUD_HOEK, rate)
+        stap(f"schud 2: {SCHUD_HOEK} graden naar rechts (terug naar het midden)", mc.turn_right, SCHUD_HOEK, rate)
+    return z
 
 
 def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
@@ -36,6 +80,7 @@ def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
     t0 = laatste_res = laatste_hand = laatst = now()
     actief = blok = None                   # lopende beweging; gebaar dat even geen beweging meer mag geven
     stuk0 = stap0 = 0.0
+    hold_naam, hold0, klaar_om, man_blok = None, 0.0, t0, None     # manoeuvre: vasthouden, wachttijd, gebaar dat eerst moet wisselen
     melding = None                         # wat er het laatst gemeld is bij hoveren, zodat het logboek niet volloopt
     log(f"Gestart op {z:.2f} m. Open hand = hoveren, vuist = landen.")
     while True:
@@ -55,6 +100,41 @@ def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
             return f"{GEEN_HAND_LAND:.0f} s geen hand gezien"
         if naam == "fist":
             return "vuist"
+        if naam != hold_naam:
+            hold_naam, hold0 = naam, t
+        if naam != man_blok:
+            man_blok = None
+        if naam in MANOEUVRES and naam != man_blok:
+            if actief:
+                mc.stop()
+                log(f"Gebaar {naam}: beweging {BEWEGING[actief][3]} gestopt, hoveren voor het manoeuvre")
+                actief = None
+            if t - hold0 >= HOUD_MANOEUVRE:
+                reden = None
+                if t < klaar_om:
+                    reden = f"wachttijd (nog {klaar_om - t:.1f} s)"
+                elif z < lo:
+                    reden = f"hoogte {z:.2f} m is lager dan {lo:.1f} m"
+                elif naam == "three_fingers" and z + KNIK_AFSTAND > hi:
+                    reden = f"knikken past niet onder HOOGTE_MAX ({hi:.1f} m)"
+                elif MAX_TIJD - (t - t0) < MAX_MANOEUVRE + VOOR_HOVER + 5:
+                    reden = "te weinig vliegtijd over"
+                if reden:
+                    if melding != "man-" + naam:
+                        log(f"Gebaar {naam} ({MANOEUVRES[naam]}) niet gestart: {reden}")
+                        melding = "man-" + naam
+                else:
+                    log(f"Gebaar {naam}: manoeuvre {MANOEUVRES[naam]}. Eerst {VOOR_HOVER:.0f} s hoveren; timers en gebaren staan stil")
+                    mc.stop()
+                    slaap(VOOR_HOVER)
+                    z = manoeuvre(mc, naam, z, now, log)       # een fout of te lange duur gaat omhoog: de aanroeper landt
+                    log(f"Manoeuvre klaar, hoveren op {z:.2f} m. Timers beginnen opnieuw, wachttijd {WACHT_MANOEUVRE:.0f} s")
+                    t = now()
+                    laatste_res = laatste_hand = laatst = t
+                    klaar_om, man_blok, hold_naam, melding = t + WACHT_MANOEUVRE, naam, None, None
+                    continue
+            slaap(TIK)
+            continue
         if actief:                         # hoogte bijhouden terwijl hij beweegt
             z += BEWEGING[actief][2] * v * (t - laatst)
         laatst = t
@@ -103,6 +183,18 @@ class Droog:
     def start_linear_motion(self, vx, vy, vz, rate_yaw=0.0):
         r = "naar links" if vy > 0 else "naar rechts" if vy < 0 else "omhoog" if vz > 0 else "omlaag"
         print(f"  (droog) zou nu {r} bewegen ({vx:.2f}, {vy:.2f}, {vz:.2f} m/s)")
+
+    def turn_left(self, hoek, rate=0):
+        print(f"  (droog) zou nu {hoek:g} graden naar links draaien met {rate:g} graden/s")
+
+    def turn_right(self, hoek, rate=0):
+        print(f"  (droog) zou nu {hoek:g} graden naar rechts draaien met {rate:g} graden/s")
+
+    def up(self, afstand, velocity=0):
+        print(f"  (droog) zou nu {afstand:.2f} m omhoog gaan")
+
+    def down(self, afstand, velocity=0):
+        print(f"  (droog) zou nu {afstand:.2f} m omlaag gaan")
 
 
 def start_controle(cam, slaap=time.sleep, log=print):
