@@ -128,8 +128,20 @@ export function initAideck() {
         `wijsvinger hoek: ${m.index_angle.toFixed(0)} graden (90 = omhoog)`,
       ].join('\n');
     }
+    const sLine = $('sc-gest-line'), sDbg = $('sc-gest-debug'), sWrap = $('sc-gest-debug-wrap'), sBoxes = $('sc-gest-boxes');
+    if (sLine) {                         // zelfde tekst als bij het paneel; uit: zeg dat de herkenning aan moet
+      sLine.classList.toggle('warn', s.state === 'error');
+      sLine.textContent = !gOn && s.state !== 'error' ? 'Zet de herkenning aan (knop "Herkenning" bij het camerapaneel in de 3D-weergave) om gebaren te zien.'
+        : r && r.hand ? `${gLine.textContent} · vingers: ${r.hand.fingers}` : gLine.textContent;
+      sWrap.hidden = gDbgWrap.hidden; sDbg.textContent = gDbg.textContent;
+      sBoxes.innerHTML = r ? box(r.hand && r.hand.box, 'hand', esc(r.gesture_nl)) + box(r.face && r.face.box, 'face', 'gezicht') : '';
+    }
     gBoxes.innerHTML = r ? box(r.hand && r.hand.box, 'hand', esc(r.gesture_nl)) + box(r.face && r.face.box, 'face', 'gezicht') : '';
   }
+  // Scripts-tabblad: dezelfde gegevens (zelfde opvraag), tweede weergave. Toont ook de laatste regel van het script.
+  const doing = $('sc-doing');
+  window.addEventListener('cf-script-line', e => { if (doing) doing.textContent = e.detail.text; });
+  window.addEventListener('cf-script', e => { if (doing && e.detail.event === 'start') doing.textContent = 'start…'; if (doing && /exit|error|emergency/.test(e.detail.event)) doing.textContent = e.detail.event === 'exit' ? 'draait niet' : doing.textContent; });
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   async function gestStatus() {
     if (panel.classList.contains('hidden') && !gOn) return;

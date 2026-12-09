@@ -5,6 +5,7 @@ BETA, prototype: toont welk handgebaar de webcam ziet. Alleen herkennen, niets m
     python tools/gesture_probe.py --headless      alleen tekst in de terminal (geen scherm nodig)
     python tools/gesture_probe.py --camera 1 --frames 8 --model pad/naar/hand_landmarker.task
     python tools/gesture_probe.py --bron aideck --host 192.168.4.1 --gezichten      beeld van het AI deck, met gezichten
+    python tools/gesture_probe.py --kalibreer [--bron aideck] [--headless]          begeleide meting per gebaar met tabel en voorstel voor drempels
 
 Extra pakketten (staan niet in de requirements van de app): pip install -r requirements-gebaren-beta.txt
 Modelbestand: zie README, sectie "Handgebaren (beta)". Dit script downloadt niets zelf.
@@ -22,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import face_logic as fl
+import gesture_calibrate as cal
 import gesture_logic as g
 import gesture_profiles as profiles
 import gesture_sources as sources
@@ -70,6 +72,7 @@ def main():
     ap.add_argument("--gezichten", action="store_true", help="ook gezichten opmerken (alleen aanwezig, positie en grootte)")
     ap.add_argument("--face-model", default=DEFAULT_FACE_MODEL, help="pad naar blaze_face_short_range.tflite")
     ap.add_argument("--camera", type=int, default=0, help="cameranummer van de webcam (0 is /dev/video0)")
+    ap.add_argument("--kalibreer", action="store_true", help="begeleide meting: per gebaar aftellen en ~3 s meten, daarna tabellen en een VOORSTEL voor drempels (alleen tekst, niets opgeslagen of toegepast)")
     ap.add_argument("--debug", action="store_true", help="ook de ruwe waarden per vinger in de terminal (in het venster staan ze altijd)")
     ap.add_argument("--headless", action="store_true", help="geen venster, alleen tekst in de terminal")
     ap.add_argument("--frames", type=int, default=6, help="beelden achter elkaar gelijk voor een gebaar telt (6 is ongeveer 0,4 s bij 15 beelden/s; bij het deck met veel beelden/s mag het hoger, bijv. 20)")
@@ -110,6 +113,7 @@ def main():
     show = not args.headless
     deb, face_trk, fps = g.Debouncer(args.frames), fl.FaceTracker(args.frames), fl.FpsCounter()
     memo = {}
+    guided, gmsg, last_gmsg = (cal.Guided() if args.kalibreer else None), "", None
     last_text, t0 = None, time.monotonic()
     print(f"Gestart met bron {args.bron}" + (f" ({args.host}:{args.poort}, vergroting {scale:g}x)" if deck else "") +
           ". Stoppen met Ctrl+C" + (" of q/Esc in het venster." if show else "."))
@@ -142,8 +146,17 @@ def main():
                 fstate = fl.face_from_boxes(boxes, w, h)
                 fstable = face_trk.update(fstate)
             rate = fps.tick()
+            if guided:
+                gmsg = guided.update(time.monotonic(), st if pts else None)
+                for line in guided.pop_output():
+                    print(line, flush=True)
+                if gmsg != last_gmsg and not show:
+                    print(gmsg, flush=True)
+                last_gmsg = gmsg
+                if guided.done:
+                    break
             key = g.NAMES_NL.get(stable, stable) + (f" | {fl.face_text(fstable, fstate)}" if faces is not None else "")
-            if key != last_text:                   # alleen bij een wisseling van gebaar of gezicht (anders vol met tekst)
+            if key != last_text and not guided:                   # alleen bij een wisseling van gebaar of gezicht (anders vol met tekst)
                 text = g.describe(stable, st if st.x is not None else None)
                 if faces is not None:
                     text += f" | {fl.face_text(fstable, fstate)}"
@@ -155,6 +168,8 @@ def main():
                         cv2.circle(bgr, (int(x * w), int(y * h)), 3, (0, 255, 0), -1)
                 label = g.NAMES_NL.get(stable, stable) + ("" if stable == st.gesture else f"   (nu: {g.NAMES_NL.get(st.gesture)})")
                 label += f"   {rate:.0f}/s" + (f"   hand {st.size:.2f}   vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" if st.size is not None else "")
+                if guided:
+                    label = gmsg
                 cv2.rectangle(bgr, (0, 0), (w, 36), (0, 0, 0), -1)
                 cv2.putText(bgr, label, (8, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                 parts = g.debug_text(st).split(" | ") if st.metrics else []

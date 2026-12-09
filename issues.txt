@@ -146,3 +146,7 @@ Bestand: tools/gesture_logic.py, tools/gesture_profiles.py, standaard_scripts/18
 #035 | Verbinding na script en vingerdrempels (beta.12) | Status: open
 Omschrijving: A) Na een script bleef de drone losgekoppeld van het paneel; nu automatisch herverbinden (gui/scripts.py, _reconnect_after). Niet vast te stellen zonder echte drone: of het script zelf de verbinding laat vallen (bijv. radio-time-out tijdens een manoeuvre), en hoe snel de Crazyradio na een Stop (hard doden na 2 s) weer vrij is. B) 1 tot 4 vingers: oorzaak niet met zekerheid bekend; deckdrempels ruimer gemaakt en debugweergave toegevoegd. Bas meldt de getallen uit "Vingers (debug)" per gebaar dat niet werkt. Eerst DROOG=True.
 Bestand: gui/scripts.py, tools/gesture_logic.py, tools/gesture_profiles.py, web/aideck.js, tools/gesture_probe.py
+
+#036 | Meetstand, duim omhoog en gebaren in het Scripts-tabblad (beta.13) | Status: open
+Omschrijving: Meetstand gebouwd (--kalibreer) zodat de echte waarden voor 1 tot 4 vingers en de duim te meten zijn. Duim omhoog: oorzaak uit de logica waarschijnlijk een te hoge drempel voor de duimhoogte; verlaagd, maar niet met een echte hand bevestigd. Bas draait de meetstand op webcam en deck en plakt het overzicht. Daarna de drempels in tools/gesture_profiles.py bijstellen. Het Scripts-tabblad toont de herkenning bij het camerabeeld; niet in een browser bekeken.
+Bestand: tools/gesture_calibrate.py, tools/gesture_probe.py, tools/gesture_logic.py, tools/gesture_profiles.py, web/aideck.js, web/index.html, web/scripts.js

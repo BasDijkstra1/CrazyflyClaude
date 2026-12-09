@@ -621,3 +621,21 @@ Het paneel koppelt de drone los voordat een script start (de Crazyradio kan maar
 ### Vingers afstellen (beta.12)
 
 Werken 1 tot 4 vingers niet bij jou, zet dan in het camerapaneel de herkenning aan en klap "Vingers (debug)" open. Daar staat per vinger de waarde (tip-pols minus middelste gewricht-pols, in handlengtes), of hij als gestrekt telt, de drempels (aan/uit), de duimwaarde en de hoek van de wijsvinger. `tools/gesture_probe.py` toont dezelfde regels onderin het beeld (`--debug` ook in de terminal). Meld die getallen bij een gebaar dat niet werkt. Zet drempels in `tools/gesture_profiles.py` of tijdelijk met `--drempel NAAM=WAARDE`. Deck-wijzigingen in beta.12: FINGER_MARGIN 0,16 naar 0,12 (een vinger die schuin naar de camera wijst is korter in beeld), THUMB_UP_RISE 0,90 naar 0,75 (duim omhoog/omlaag haalde die hoogte niet), ONE_ANGLE 35 naar 40 graden (de zones blijven onder 90 graden samen, dus overlappen nooit). Webcam en bestaande gebaren (open hand, vuist, wijzen links/rechts) zijn niet veranderd.
+
+### Meetstand voor de gebaren (beta.13)
+
+`tools/gesture_probe.py --kalibreer` is een begeleide meting. Per gebaar (open hand, vuist, 1, 2, 3 en 4 vingers, duim omhoog, duim omlaag, wijzen links en rechts) staat er een aftelling van 3 s, daarna wordt ongeveer 3 s gemeten. Per gebaar komt in de terminal een tabel met minimum, mediaan en maximum van de waarde per vinger, de duim (uitstrek en hoogte), het aantal gestrekte vingers, de hoek van de wijsvinger en de handgrootte, plus hoe vaak het gevraagde gebaar herkend werd en wat het anders gaf. Aan het eind staat een overzichtstabel (plak die gerust) en een VOORSTEL voor drempels. Het voorstel wordt niet toegepast: probeer het met `--drempel NAAM=WAARDE` of zet het in `tools/gesture_profiles.py`. Er wordt niets opgeslagen (geen beelden, geen landmarkpunten, geen bestanden).
+
+```
+source .venv-gebaren/bin/activate
+python tools/gesture_probe.py --kalibreer                       # webcam, met venster
+python tools/gesture_probe.py --kalibreer --headless            # webcam, alleen terminal
+python tools/gesture_probe.py --kalibreer --bron aideck         # deck (drone aan, pc op de wifi van het deck, camera in de app uit)
+python tools/gesture_probe.py --kalibreer --bron aideck --headless
+```
+
+Duim omhoog (beta.13): de duim is ongeveer een handlengte lang, dus een duim die bijna loodrecht staat haalde de oude drempels (webcam 0,80, deck 0,75) amper. THUMB_UP_RISE is nu webcam 0,65 en deck 0,55, en bij duim omhoog/omlaag hoeft de duim minder ver uit te staan (THUMB_OUT_VERT 0,80 van THUMB_OUT). Omhoog en omlaag zijn elkaars spiegel (teken van de hoogte), dus ze lopen niet in elkaar over; de vuist met duim tegen de vingers blijft een vuist (test). Script 18 gebruikt de naam `thumb_up` goed (hoger). Of dit op een echte hand klopt moet de meetstand laten zien.
+
+### Gebaren in het Scripts-tabblad (beta.13)
+
+Bij een draaiend script toont het camerabeeld in het Scripts-tabblad nu ook het kader om hand en gezicht, de gebaarnaam, het aantal vingers, de uitklapbare debugregel en een regel "Script:" met de laatste regel die het script print (script 18 logt elk gezien gebaar en elke actie). Het gebruikt dezelfde statusopvraag als het paneel in de 3D-weergave, dus er komt geen extra belasting op het beeld bij. Staat de herkenning uit, dan staat er dat die aan moet (knop "Herkenning" bij het camerapaneel in de 3D-weergave).

@@ -193,6 +193,7 @@ async function run(freeRadio, simulate) {
 function line(kind, text, t) {
   const el = document.createElement('div');
   el.className = 'cl cl-' + kind;
+  if (kind === 'out') window.dispatchEvent(new CustomEvent('cf-script-line', { detail: { text } }));   // het camerabeeld toont de laatste regel
   el.textContent = (t !== undefined ? `[${t.toFixed(1).padStart(5)}s] ` : '') + text;
   const box = $('console');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;

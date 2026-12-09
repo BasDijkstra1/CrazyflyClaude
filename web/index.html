@@ -391,8 +391,11 @@
         <div id="console" role="log" aria-live="polite"></div>
         <div id="sc-cam" class="sc-sim sc-cam hidden">
           <div class="aideck-head"><span class="aideck-beta">BETA</span><span class="aideck-title">AI-deck camera</span><span class="aideck-stats"></span></div>
-          <div class="aideck-body"><img id="sc-cam-img" alt="Camerabeeld van het AI-deck" hidden><div class="aideck-msg">Geen AI deck verbinding</div></div>
-          <small class="muted" style="padding:4px 8px">In een script: cf_script.camera.get_frame()</small>
+          <div class="aideck-body"><img id="sc-cam-img" alt="Camerabeeld van het AI-deck" hidden><div class="aideck-msg">Geen AI deck verbinding</div><div id="sc-gest-boxes" class="gest-boxes" aria-hidden="true"></div></div>
+          <div class="gest-bar"><span class="aideck-beta">BETA</span><span id="sc-gest-line" class="gest-line" role="status"></span>
+            <details id="sc-gest-debug-wrap" class="gest-debug" hidden><summary>Vingers (debug)</summary><pre id="sc-gest-debug"></pre></details></div>
+          <div class="gest-bar"><span class="muted">Script:</span> <span id="sc-doing" class="gest-line">draait niet</span></div>
+          <small class="muted" style="padding:4px 8px">In een script: cf_script.camera.get_frame(), get_gesture()</small>
         </div>
         <div id="sc-sim" class="sc-sim hidden">
           <div class="sc-sim-head"><span class="section-title" style="margin:0">Simulatie</span>

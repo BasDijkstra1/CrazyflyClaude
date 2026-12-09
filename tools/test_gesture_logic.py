@@ -181,6 +181,45 @@ check("deckprofiel: open hand en vuist en wijzen links/rechts blijven werken",
       [g.classify(hand(f, t, point=p), cfg=P.PROFILES["aideck"]).gesture for f, t, p in (((1, 1, 1, 1), "side", None), ((0, 0, 0, 0), "in", None), ((1, 0, 0, 0), "in", (-1, 0)), ((1, 0, 0, 0), "in", (1, 0)))]
       == [g.OPEN, g.FIST, g.POINT_LEFT, g.POINT_RIGHT])
 
+print("Duim omhoog en omlaag, meetstand")
+for prof in ("webcam", "aideck"):
+    c = P.PROFILES[prof]
+    check(f"{prof}: duim omhoog", g.classify(hand((0, 0, 0, 0), "up"), cfg=c).gesture == g.THUMB_UP)
+    check(f"{prof}: duim omlaag", g.classify(hand((0, 0, 0, 0), "down"), cfg=c).gesture == g.THUMB_DOWN)
+    check(f"{prof}: duim omhoog is geen vuist en geen 1 vinger", g.classify(hand((0, 0, 0, 0), "up"), cfg=c).gesture not in (g.FIST, g.ONE))
+    check(f"{prof}: vuist met duim tegen de vingers blijft vuist", g.classify(hand((0, 0, 0, 0), "in"), cfg=c).gesture == g.FIST)
+check("omhoog en omlaag lopen niet in elkaar over (andere kant op is nooit hetzelfde gebaar)",
+      g.classify(hand((0, 0, 0, 0), "up")).gesture != g.classify(hand((0, 0, 0, 0), "down")).gesture)
+import gesture_calibrate as C
+NL = chr(10)
+cases = {g.OPEN: ((1, 1, 1, 1), "side", None), g.FIST: ((0, 0, 0, 0), "in", None), g.ONE: ((1, 0, 0, 0), "in", None), g.TWO: ((1, 1, 0, 0), "in", None),
+         g.THREE: ((1, 1, 1, 0), "in", None), g.FOUR: ((1, 1, 1, 1), "in", None), g.THUMB_UP: ((0, 0, 0, 0), "up", None),
+         g.THUMB_DOWN: ((0, 0, 0, 0), "down", None), g.POINT_LEFT: ((1, 0, 0, 0), "in", (-1, 0)), g.POINT_RIGHT: ((1, 0, 0, 0), "in", (1, 0))}
+gu = C.Guided(countdown=1, measure=1)
+t, memo, texts = 0.0, {}, set()
+while not gu.done and t < 100:
+    f, th, p = cases[gu.steps[gu.i][0]]
+    texts.add(gu.update(t, g.classify(hand(f, th, point=p), memo=memo)))
+    t += 0.1
+out = NL.join(gu.pop_output())
+check("meetstand loopt alle 10 stappen af", gu.done and out.count("== Stap") == 10)
+check("de meetstand vraagt per gebaar om het gebaar (aftellen en meten)", any(x.startswith("Toon straks") for x in texts) and any(x.startswith("MEET") for x in texts))
+check("per gebaar min, mediaan, max en hoe vaak herkend", "mediaan" in out and "herkend als gevraagd: " in out and "100%" in out)
+check("overzichtstabel en voorstel aanwezig", "== Overzicht" in out and "== Voorstel" in out and "THUMB_UP_RISE=" in out and "FINGER_MARGIN=" in out)
+check("het voorstel wordt nergens toegepast", g.FINGER_MARGIN == 0.10)
+gu2 = C.Guided(steps=C.STEPS[:1], countdown=0.5, measure=0.5)
+gu2.update(0.0, None); gu2.update(0.6, None); gu2.update(1.2, None)
+check("geen hand gezien: duidelijke melding, geen crash", gu2.done and "geen hand gezien" in NL.join(gu2.pop_output()))
+gu3 = C.Guided(steps=C.STEPS[:1], countdown=0.0, measure=1.0)
+hs = g.classify(hand((1, 1, 1, 1), "side"))
+for i in range(5):
+    gu3.update(i * 0.1, hs if i != 2 else g.classify(hand((0, 0, 0, 0)))) 
+gu3.update(1.5, None)
+check("verkeerd herkende beelden worden genoemd (anders: ...)", "anders: vuist 1x" in NL.join(gu3.pop_output()))
+src = open(os.path.join(os.path.dirname(__file__), "gesture_probe.py"), encoding="utf-8").read()
+check("de probe kent --kalibreer", "--kalibreer" in src and "cal.Guided" in src)
+check("de meetstand slaat niets op (geen open/write in het bestand)", "open(" not in open(os.path.join(os.path.dirname(__file__), "gesture_calibrate.py"), encoding="utf-8").read())
+
 print("Grenzen")
 check("schuin 20 graden naast omhoog is nog 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=rot(20))) == g.ONE)
 check("schuin 30 graden onder horizontaal... rechts", gesture(hand((1, 0, 0, 0), "in", point=rot(90 - 30))) == g.POINT_RIGHT)
