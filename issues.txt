@@ -162,3 +162,7 @@ Bestand: tools/gesture_worker.py, tools/gesture_probe.py, tools/gesture_calibrat
 #039 | Zichtbaar maken waarom script 18 niet reageert (beta.16) | Status: open
 Omschrijving: Logboek met reden per geblokkeerd manoeuvre, echte hoogte, GESTURE_FRAMES, worker-versie in het logboek. Bas vliegt (eerst DROOG) en meldt de logregels 'Gezien:' en 'start nog niet'.
 Bestand: standaard_scripts/18_vliegen_op_gebaren.py, gui/gesture.py, tools/gesture_worker.py, config.py
+
+#040 | Oude kopie van een standaardscript draaide ongemerkt (beta.17) | Status: klaar
+Omschrijving: Stempel, automatische update van ongewijzigde kopieën, melding met verschillen en vervangen voor aangepaste, versie en bron in het logboek bij starten. Niet in een browser getest.
+Bestand: gui/scripts.py, gui/api.py, gui/server.py, web/scripts.js, web/index.html

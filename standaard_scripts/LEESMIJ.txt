@@ -39,3 +39,5 @@ Na een script verbindt het paneel de drone zelf weer (tot 3 pogingen). Lukt dat 
 Script 18: in het Scripts-tabblad zie je bij het camerabeeld nu ook de herkenning (zet die eerst aan bij het camerapaneel) en de laatste regel van het script.
 
 Script 18 logt elk gezien gebaar en de reden als een manoeuvre niet start. HOOGTE_CHECK_MANOEUVRE = False negeert de hoogtecontrole voor manoeuvres. Een onbekend gebaar laat hem niet landen; alleen een vuist.
+
+Heb je een standaardscript aangepast en komt er een nieuwe versie? Het tabblad Scripts meldt dan 'Nieuwe standaardversie beschikbaar' met knoppen om de verschillen te zien of te vervangen (jouw kopie blijft als .oud). Een niet aangepaste kopie wordt vanzelf bijgewerkt.

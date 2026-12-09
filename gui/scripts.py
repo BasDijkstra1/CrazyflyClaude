@@ -14,6 +14,8 @@ en kan `import cf_script` gebruiken (zie cf_script.py in de hoofdmap).
 
 import asyncio
 import collections
+import difflib
+import hashlib
 import json
 import os
 import re
@@ -91,6 +93,33 @@ def _check(name):
         raise ScriptError("Ongeldige naam. Gebruik letters, cijfers, - en _, en eindig op .py")
 
 
+# ---- stempel van de standaardversie waar een eigen kopie van afstamt
+# scripts/.standaard_stempel.json: {naam: {"base": hash van de standaardversie bij het maken van de kopie, "copy": hash van de kopie}}
+# Een kopie ontstaat bij Opslaan of Uitvoeren als de code afwijkt van het standaard script (zie ScriptRunner.save).
+STAMP_FILE = ".standaard_stempel.json"
+
+
+def _hash(text):
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:12]
+
+
+def _stamps():
+    try:
+        with open(os.path.join(scripts_dir(), STAMP_FILE), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_stamps(d):
+    p = os.path.join(scripts_dir(), STAMP_FILE)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(d, f, indent=1, sort_keys=True)
+    os.replace(tmp, p)
+
+
 def _std_path(name):
     _check(name)
     return os.path.join(standard_dir(), name)
@@ -142,6 +171,7 @@ class ScriptRunner:
                     st = os.stat(os.path.join(standard_dir(), f))
                     items[f] = {"name": f, "size": st.st_size, "mtime": st.st_mtime, "standard": True, "modified": False,
                                  "level": level_of(os.path.join(standard_dir(), f))}
+        self.sync_standard()
         for f in os.listdir(scripts_dir()):
             if NAME_RE.fullmatch(f):
                 st = os.stat(os.path.join(scripts_dir(), f))
@@ -149,7 +179,108 @@ class ScriptRunner:
                 items[f] = {"name": f, "size": st.st_size, "mtime": st.st_mtime,
                             "standard": bool(std), "modified": bool(std),
                             "level": std["level"] if std else level_of(os.path.join(scripts_dir(), f))}
+                if std:
+                    cs = self.copy_state(f)
+                    items[f]["update"] = bool(cs["nieuwer"])       # "Nieuwe standaardversie beschikbaar"
+                    items[f]["copy_kind"] = cs["kind"]
         return [items[k] for k in sorted(items)]
+
+    # ---- standaardversie en eigen kopie
+
+    def copy_state(self, name):
+        """
+        Hoe staat de eigen kopie ten opzichte van de standaardversie? Een dict met
+          kind: "standaard" (geen kopie), "eigen" (geen standaard script), "ongewijzigd" (kopie is nog gelijk aan de
+                standaardversie waar ze van afstamt), "aangepast" (Bas heeft de kopie veranderd), "zonder_stempel"
+                (kopie van vóór het stempel: telt als aangepast)
+          nieuwer: is de standaard veranderd sinds de kopie is gemaakt (bij zonder_stempel: wijkt hij af van de kopie)
+          std_hash, base_hash
+        """
+        p, std = _path(name), _std_path(name)
+        std_ok, copy_ok = os.path.exists(std), os.path.exists(p)
+        if not copy_ok:
+            return {"kind": "standaard" if std_ok else "eigen", "nieuwer": False, "std_hash": _hash(_read_file(std)) if std_ok else None}
+        if not std_ok:
+            return {"kind": "eigen", "nieuwer": False, "std_hash": None}
+        sh, ch = _hash(_read_file(std)), _hash(_read_file(p))
+        st = _stamps().get(name)
+        if not st or "base" not in st:
+            return {"kind": "zonder_stempel", "nieuwer": ch != sh, "std_hash": sh, "base_hash": None}
+        base = st["base"]
+        kind = "ongewijzigd" if ch == base else "aangepast"
+        return {"kind": kind, "nieuwer": sh != base, "std_hash": sh, "base_hash": base}
+
+    def sync_standard(self):
+        """
+        Bij het starten van de app en bij het openen van het tabblad: een kopie die nog gelijk is aan de oude standaardversie
+        en waarvan de standaard is veranderd, wordt bijgewerkt (de kopie gaat weg, dus de standaard draait). Een aangepaste
+        kopie blijft ongemoeid. Geeft de lijst met logregels terug (en zet ze ook in het logboek van de hub).
+        """
+        done = []
+        if not os.path.isdir(standard_dir()):
+            return done
+        for f in sorted(os.listdir(scripts_dir())):
+            if not NAME_RE.fullmatch(f) or (self.running() and self.name == f):
+                continue
+            st = self.copy_state(f)
+            if st["kind"] == "ongewijzigd" and st["nieuwer"]:
+                try:
+                    os.remove(_path(f))
+                    d = _stamps()
+                    d.pop(f, None)
+                    _write_stamps(d)
+                except OSError as e:
+                    done.append(f"{f}: bijwerken naar de nieuwe standaardversie mislukte ({e.strerror or e})")
+                    continue
+                done.append(f"{f}: bijgewerkt naar de nieuwe standaardversie {st['std_hash']} (je kopie was niet aangepast)")
+        for line in done:
+            try:
+                self.hub.log(f"Script {line}")
+            except Exception:
+                pass
+        return done
+
+    def diff(self, name):
+        """Verschillen tussen de eigen kopie (-) en de nieuwe standaardversie (+), als tekst."""
+        p, std = _path(name), _std_path(name)
+        if not (os.path.exists(p) and os.path.exists(std)):
+            raise ScriptError("Er is geen eigen kopie naast een standaard script")
+        a, b = _read_file(p).splitlines(), _read_file(std).splitlines()
+        out = "\n".join(difflib.unified_diff(a, b, "jouw kopie", "nieuwe standaard", lineterm="", n=2))
+        return out or "Geen verschillen"
+
+    def replace_with_standard(self, name):
+        """Vervang de kopie door de standaard. De oude kopie blijft bewaard als <naam>.oud."""
+        p = _path(name)
+        if self.running() and self.name == name:
+            raise ScriptError("Stop eerst het script dat nu draait")
+        if not os.path.exists(p) or not os.path.exists(_std_path(name)):
+            raise ScriptError("Er is geen eigen kopie naast een standaard script")
+        try:
+            os.replace(p, p + ".oud")
+        except OSError as e:
+            raise ScriptError(f"Vervangen mislukt: {e.strerror or e}")
+        d = _stamps()
+        d.pop(name, None)
+        _write_stamps(d)
+        try:
+            self.hub.log(f"Script {name}: vervangen door de standaardversie, jouw oude kopie staat in {name}.oud")
+        except Exception:
+            pass
+
+    def origin(self, name):
+        """Tekst voor het logboek bij het starten: welke versie draait en waar die vandaan komt."""
+        st = self.copy_state(name)
+        num = re.match(r"(\d+)", name)
+        titel = f"Script {int(num[1])}" if num else f"Script {name}"
+        if st["kind"] == "standaard":
+            return f"{titel} ({name}), standaardversie {st['std_hash']} (standaard)"
+        if st["kind"] == "eigen":
+            return f"{titel} ({name}), eigen script (geen standaardversie)"
+        extra = {"ongewijzigd": "kopie, nog gelijk aan de standaard waar ze van afstamt",
+                 "aangepast": "aangepast door jou", "zonder_stempel": "kopie zonder stempel, telt als aangepast"}[st["kind"]]
+        nieuwer = f", NIEUWE STANDAARDVERSIE {st['std_hash']} beschikbaar" if st["nieuwer"] else ""
+        return f"{titel} ({name}), standaardversie {st.get('base_hash') or 'onbekend'} (eigen kopie: {extra}){nieuwer}"
 
     def read(self, name):
         p = _run_path(name)
@@ -167,11 +298,24 @@ class ScriptRunner:
             # Gelijk aan het standaard script: geen eigen kopie nodig
             if os.path.exists(p):
                 os.remove(p)
+                d = _stamps()
+                if d.pop(name, None) is not None:
+                    _write_stamps(d)
             return
+        had_copy = os.path.exists(p)
         tmp = p + ".tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(code)
         os.replace(tmp, p)
+        if os.path.exists(std):
+            d = _stamps()
+            old = d.get(name) if had_copy else None
+            # de basis blijft die van de eerste keer (anders verdwijnt de melding over een nieuwe standaard bij elke opslag);
+            # een bestaande kopie zonder stempel blijft zonder stempel
+            if had_copy and not old:
+                return
+            d[name] = {"base": old["base"] if old else _hash(_read_file(std)), "copy": _hash(code)}
+            _write_stamps(d)
 
     def delete(self, name):
         """Eigen script verwijderen, of bij een aangepast standaard script terugzetten naar het standaard script."""
@@ -187,6 +331,9 @@ class ScriptRunner:
             os.remove(p)
         except OSError as e:
             raise ScriptError(f"Verwijderen mislukt: {e.strerror or e}")
+        d = _stamps()
+        if d.pop(name, None) is not None:
+            _write_stamps(d)
 
     # ---- uitvoeren
 
@@ -269,6 +416,12 @@ class ScriptRunner:
         self._skipped = 0
         self.log.clear()
         await self._emit("start", f"▶ {name} gestart" + (" in de simulatie" if simulate else ""))
+        try:
+            info = self.origin(name)
+            await self._emit("out", info)          # welke versie draait en waar die vandaan komt
+            self.hub.log(info)
+        except Exception:
+            pass
         proc = self.proc
         asyncio.create_task(self._pump(proc.stdout, "out"))
         asyncio.create_task(self._pump(proc.stderr, "err"))

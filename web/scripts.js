@@ -102,7 +102,17 @@ function syncScroll() {
 
 function dirty() { return current !== null && area().value !== saved; }
 
+function updateNotice() {                 // bij het open script: staat er een nieuwe standaardversie klaar?
+  const m = meta[current] || {};
+  $('sc-update').classList.toggle('hidden', !(current !== null && m.update));
+  $('sc-update-pre').classList.add('hidden');
+  if (m.update) $('sc-update-text').textContent = m.copy_kind === 'zonder_stempel'
+    ? `Je hebt een eigen kopie van ${current} (zonder stempel: ik weet niet van welke versie) die afwijkt van de standaard.`
+    : `Je hebt ${current} aangepast, dus ik laat je kopie staan. De standaard is daarna veranderd.`;
+}
+
 function updateButtons() {
+  updateNotice();
   const has = current !== null;
   $('sc-save').disabled = !has || !dirty();
   $('sc-run').disabled = !has || running;
@@ -136,7 +146,7 @@ function renderList() {
   const hidden = allScripts.length - shown.length;
   $('sc-list').innerHTML = shown.map(s =>
     `<button class="sc-item ${s.name === current ? 'active' : ''}" data-name="${esc(s.name)}" title="Niveau: ${esc(s.level || 'normaal')}">${esc(s.name)}` +
-    (s.standard ? `<span class="sc-tag">${s.modified ? 'aangepast' : 'standaard'}</span>` : '') + '</button>').join('')
+    (s.standard ? `<span class="sc-tag">${s.update ? 'nieuwe standaard' : s.modified ? 'aangepast' : 'standaard'}</span>` : '') + '</button>').join('')
     || '<div class="muted small pad-text">Nog geen scripts. Maak er een met “Nieuw”.</div>';
   const note = $('sc-hidden');
   note.classList.toggle('hidden', !hidden);
@@ -423,6 +433,18 @@ export function initScripts(ctx) {
     .catch(e => line('err', `Stoppen lukte niet: de server antwoordt niet (${e.message}). Gebruik de Noodstop.`)));
   $('sc-estop').addEventListener('click', () => send({ type: 'emergency' }));
   $('sc-clear').addEventListener('click', () => { $('console').innerHTML = ''; });
+  $('sc-update-diff').addEventListener('click', async () => {
+    const d = await api('/api/scripts/' + encodeURIComponent(current) + '/diff');
+    const pre = $('sc-update-pre'); pre.textContent = d.diff || d.error || ''; pre.classList.remove('hidden');
+  });
+  $('sc-update-replace').addEventListener('click', async () => {
+    if (current === null || !(await ask(`${current} vervangen door de nieuwe standaardversie? Jouw kopie blijft bewaard als ${current}.oud.`, { danger: true }))) return;
+    const r = await api('/api/scripts/' + encodeURIComponent(current) + '/replace', { method: 'POST' });
+    if (!r.ok) { await tell(r.error); return; }
+    const keep = current;
+    current = null; saved = ''; area().value = ''; area().disabled = true;
+    await refreshList(keep); render();
+  });
   $('sc-delete').addEventListener('click', async () => {
     const m = meta[current] || {};
     if (current === null || !(await ask(m.standard ? `${current} terugzetten naar het standaard script? Jouw aanpassingen gaan verloren.` : `Script ${current} verwijderen?`, { danger: true }))) return;

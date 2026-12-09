@@ -386,6 +386,10 @@ def create_app(sim):
                                    log=app["hub"].log, args=["--frames", str(config.GESTURE_FRAMES)])      # BETA, standaard uit
     app["scripts"] = scripts_mod.ScriptRunner(
         app["hub"], sim, lambda payload: broadcast(app, json.dumps(payload)))
+    try:
+        app["scripts"].sync_standard()       # kopieën die nog niet zijn aangepast, krijgen de nieuwe standaardversie
+    except Exception as e:                   # nooit de start van de app blokkeren
+        print(f"Standaardscripts vergelijken mislukte: {e}")
     api.setup_routes(app)
     app.router.add_get("/", index)
     app.router.add_get("/ws", websocket)

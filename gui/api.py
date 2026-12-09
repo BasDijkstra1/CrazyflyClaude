@@ -254,6 +254,21 @@ async def script_get(request):
         return fail(str(e), 404)
 
 
+async def script_diff(request):
+    try:
+        return web.json_response({"diff": runner(request).diff(request.match_info["name"])})
+    except scripts_mod.ScriptError as e:
+        return fail(str(e), 404)
+
+
+async def script_replace(request):
+    try:
+        runner(request).replace_with_standard(request.match_info["name"])
+    except scripts_mod.ScriptError as e:
+        return fail(str(e))
+    return web.json_response({"ok": True})
+
+
 async def script_put(request):
     data = await body(request)
     try:
@@ -520,6 +535,8 @@ def setup_routes(app):
     r.add_post("/api/tour", tour_set)
     r.add_get("/api/scripts", scripts_list)
     r.add_get("/api/scripts/{name}", script_get)
+    r.add_get("/api/scripts/{name}/diff", script_diff)
+    r.add_post("/api/scripts/{name}/replace", script_replace)
     r.add_put("/api/scripts/{name}", script_put)
     r.add_delete("/api/scripts/{name}", script_delete)
     r.add_post("/api/script-run", script_run)
