@@ -57,3 +57,5 @@ Build 0.10.0-beta.13: gelukt (python -m compileall zonder fouten; tools/test_ges
 Build 0.10.0-beta.14: gelukt (python -m compileall zonder fouten; tools/test_gesture_logic.py 144 van 144). Niet met echte drone, deck of webcam getest.
 0.10.0-beta.15 - BETA: meetstand: wijzen links/rechts gespiegeld bij het deck (verwachte omkering, geen fout), wachttijd na het aftellen (--wacht, standaard 1 s) en overslaan van beelden waarin de hand verspringt; worker en probe gebruiken dezelfde stap (g.step); debugregel toont nu-gebaar tegenover stabiel gebaar.
 Build 0.10.0-beta.15: gelukt (python -m compileall zonder fouten; tools/test_gesture_logic.py 157 van 157). Niet met echte hand of drone getest.
+0.10.0-beta.16 - BETA: script 18 logt elk gezien gebaar en de reden als een manoeuvre niet start, meet de echte hoogte (stateEstimate.z) en heeft HOOGTE_CHECK_MANOEUVRE en MANOEUVRES_AAN; GESTURE_FRAMES in config.py; de worker logt versie, profiel en beelden per seconde; de app stopt de oude worker voor een nieuwe start.
+Build 0.10.0-beta.16: gelukt (compileall zonder fouten; test_gebaar_vliegen 64, test_gebaren_app 36, test_gesture_logic 160). Niet met echte drone getest.

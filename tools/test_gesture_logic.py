@@ -296,6 +296,13 @@ for key in ("one_finger", "two_fingers", "three_fingers", "four_fingers"):
     check(f"script 18 gebruikt de naam {key}", f'"{key}"' in sc and key in (g.ONE, g.TWO, g.THREE, g.FOUR))
 res = __import__("gesture_worker").build_result(g.TWO, g.classify(hand((1, 1, 0, 0), "in")), [0, 0, 1, 1], False, False, None, None, 10, 640, 640) if False else None
 
+import gesture_worker as W
+names = (g.ONE, g.TWO, g.THREE, g.FOUR, g.THUMB_UP, g.THUMB_DOWN, g.FIST, g.OPEN, g.POINT_LEFT, g.POINT_RIGHT)
+check("de worker geeft de gebaarnamen ongewijzigd door (spelling zoals het script ze verwacht)",
+      all(W.build_result(n, g.HandState(n, 0.5, 0.5, 0.2, "midden", 2, False, {"diff": {}}), None, False, False, None, None, 10, 320, 320)["gesture"] == n for n in names))
+check("de namen zijn exact die van script 18", names[:6] == ("one_finger", "two_fingers", "three_fingers", "four_fingers", "thumb_up", "thumb_down"))
+check("de worker meldt zijn versie en profiel bij het starten", "version_info" in open(os.path.join(os.path.dirname(__file__), "gesture_worker.py"), encoding="utf-8").read())
+
 print("Grenzen")
 check("schuin 20 graden naast omhoog is nog 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=rot(20))) == g.ONE)
 check("schuin 30 graden onder horizontaal... rechts", gesture(hand((1, 0, 0, 0), "in", point=rot(90 - 30))) == g.POINT_RIGHT)

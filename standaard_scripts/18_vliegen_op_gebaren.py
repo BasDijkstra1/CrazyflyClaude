@@ -26,6 +26,8 @@ HOUD_MANOEUVRE = 0.8    # s een manoeuvregebaar vasthouden voor het start (lange
 WACHT_MANOEUVRE = 2.0   # s wachten na een manoeuvre voor het volgende kan
 MAX_MANOEUVRE = 25      # s, duurt een manoeuvre langer: landen
 VOOR_HOVER = 1.0        # s hoveren voor een manoeuvre begint
+MANOEUVRES_AAN = True   # False: draaien, knikken en schudden uit (alleen gewone gebaren)
+HOOGTE_CHECK_MANOEUVRE = True   # True: een manoeuvre start niet onder HOOGTE_MIN. Zet op False als de hoogte-meting niet klopt
 GEEN_HAND_HOVER = 2.0   # s zonder hand: hoveren
 GEEN_HAND_LAND = 6.0    # s zonder hand: landen
 VERLIES_LAND = 1.0      # s zonder verse uitkomst van de herkenning (bovenop de 3 s die de app al wacht): landen
@@ -72,7 +74,7 @@ def manoeuvre(mc, naam, z, now, log):
     return z
 
 
-def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
+def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print, hoogte=None):
     """De lus. Geeft de reden van landen terug. Een fout gaat omhoog: de aanroeper landt dan."""
     v = max(0.0, min(SNELHEID, SNELHEID_MAX))
     lo, hi = max(HOOGTE_MIN, 0.2), min(HOOGTE_MAX, 1.2)
@@ -80,6 +82,7 @@ def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
     t0 = laatste_res = laatste_hand = laatst = now()
     actief = blok = None                   # lopende beweging; gebaar dat even geen beweging meer mag geven
     stuk0 = stap0 = 0.0
+    gezien, gezien_sinds, man_log, hover_sinds, bron = "start", t0, None, -1e9, "geschat"
     hold_naam, hold0, klaar_om, man_blok = None, 0.0, t0, None     # manoeuvre: vasthouden, wachttijd, gebaar dat eerst moet wisselen
     melding = None                         # wat er het laatst gemeld is bij hoveren, zodat het logboek niet volloopt
     log(f"Gestart op {z:.2f} m. Open hand = hoveren, vuist = landen.")
@@ -93,7 +96,16 @@ def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
         elif t - laatste_res > VERLIES_LAND:
             return "herkenning gestopt of geen vers beeld meer"
         naam = res.get("gesture") if res else None
-        hand = naam not in (None, "none")
+        if naam == "none":
+            naam = None
+        m = hoogte() if hoogte else None          # gemeten hoogte (Flow deck) als die er is; anders de schatting
+        if m is not None:
+            z, bron = m, "gemeten"
+        if naam != gezien:                        # elke verandering van het gezien gebaar, zoals het script het ontvangt
+            log(f"Gezien: {naam or ('geen hand' if res else 'geen uitkomst van de herkenning')} (vorige: {gezien if gezien != 'start' else '-'}, "
+                f"{t - gezien_sinds:.1f} s stabiel). Hoogte {z:.2f} m ({bron})")
+            gezien, gezien_sinds, man_log = naam, t, None
+        hand = naam is not None
         if hand:
             laatste_hand = t
         elif res is not None and t - laatste_hand > GEEN_HAND_LAND:
@@ -104,35 +116,42 @@ def vlieg(mc, cam, now=time.monotonic, slaap=time.sleep, log=print):
             hold_naam, hold0 = naam, t
         if naam != man_blok:
             man_blok = None
-        if naam in MANOEUVRES and naam != man_blok:
+        if naam in MANOEUVRES:
             if actief:
                 mc.stop()
                 log(f"Gebaar {naam}: beweging {BEWEGING[actief][3]} gestopt, hoveren voor het manoeuvre")
-                actief = None
-            if t - hold0 >= HOUD_MANOEUVRE:
-                reden = None
-                if t < klaar_om:
-                    reden = f"wachttijd (nog {klaar_om - t:.1f} s)"
-                elif z < lo:
-                    reden = f"hoogte {z:.2f} m is lager dan {lo:.1f} m"
-                elif naam == "three_fingers" and z + KNIK_AFSTAND > hi:
-                    reden = f"knikken past niet onder HOOGTE_MAX ({hi:.1f} m)"
-                elif MAX_TIJD - (t - t0) < MAX_MANOEUVRE + VOOR_HOVER + 5:
-                    reden = "te weinig vliegtijd over"
-                if reden:
-                    if melding != "man-" + naam:
-                        log(f"Gebaar {naam} ({MANOEUVRES[naam]}) niet gestart: {reden}")
-                        melding = "man-" + naam
-                else:
-                    log(f"Gebaar {naam}: manoeuvre {MANOEUVRES[naam]}. Eerst {VOOR_HOVER:.0f} s hoveren; timers en gebaren staan stil")
-                    mc.stop()
-                    slaap(VOOR_HOVER)
-                    z = manoeuvre(mc, naam, z, now, log)       # een fout of te lange duur gaat omhoog: de aanroeper landt
-                    log(f"Manoeuvre klaar, hoveren op {z:.2f} m. Timers beginnen opnieuw, wachttijd {WACHT_MANOEUVRE:.0f} s")
-                    t = now()
-                    laatste_res = laatste_hand = laatst = t
-                    klaar_om, man_blok, hold_naam, melding = t + WACHT_MANOEUVRE, naam, None, None
-                    continue
+                actief, hover_sinds = None, t
+            # waarom start het manoeuvre (nog) niet? Eén logregel per nieuwe reden, niet per beeld
+            reden, sleutel = None, None
+            if not MANOEUVRES_AAN:
+                reden, sleutel = "manoeuvres staan uit (MANOEUVRES_AAN = False)", "uit"
+            elif naam == man_blok:
+                reden, sleutel = "zelfde gebaar als vorige keer: maak eerst een ander gebaar (bijv. open hand)", "zelfde"
+            elif t - hold0 < HOUD_MANOEUVRE:
+                reden, sleutel = f"gebaar te kort vastgehouden (nu {t - hold0:.1f} van {HOUD_MANOEUVRE:.1f} s, houd het vast)", "kort"
+            elif t < klaar_om:
+                reden, sleutel = f"wachttijd na het vorige manoeuvre loopt nog ({klaar_om - t:.1f} s)", "wacht"
+            elif t - hover_sinds < VOOR_HOVER:
+                reden, sleutel = f"drone hovert nog niet lang genoeg (nog {VOOR_HOVER - (t - hover_sinds):.1f} s voorhover)", "hover"
+            elif HOOGTE_CHECK_MANOEUVRE and z < lo:
+                reden, sleutel = (f"hoogte {z:.2f} m ({bron}) is lager dan het minimum {lo:.2f} m. Een geschatte hoogte kan na 'omlaag' te laag "
+                                  f"uitvallen; zet HOOGTE_CHECK_MANOEUVRE = False om dit te negeren"), "laag"
+            elif naam == "three_fingers" and z + KNIK_AFSTAND > hi:
+                reden, sleutel = f"knikken past niet onder HOOGTE_MAX ({hi:.1f} m)", "hoog"
+            elif MAX_TIJD - (t - t0) < MAX_MANOEUVRE + VOOR_HOVER + 5:
+                reden, sleutel = "vliegtijd bijna om (MAX_TIJD)", "tijd"
+            if reden and (naam, sleutel) != man_log:
+                log(f"Gebaar {naam} ({MANOEUVRES[naam]}) start nog niet: {reden}")
+                man_log = (naam, sleutel)
+            if not reden:
+                log(f"Gebaar {naam}: manoeuvre {MANOEUVRES[naam]} start. Timers en gebaren staan stil")
+                mc.stop()
+                z = manoeuvre(mc, naam, z, now, log)       # een fout of te lange duur gaat omhoog: de aanroeper landt
+                log(f"Manoeuvre klaar, hoveren op {z:.2f} m. Timers beginnen opnieuw, wachttijd {WACHT_MANOEUVRE:.0f} s")
+                t = now()
+                laatste_res = laatste_hand = laatst = t
+                klaar_om, man_blok, hold_naam, melding, man_log, hover_sinds = t + WACHT_MANOEUVRE, naam, None, None, None, t
+                continue
             slaap(TIK)
             continue
         if actief:                         # hoogte bijhouden terwijl hij beweegt
@@ -197,6 +216,25 @@ class Droog:
         print(f"  (droog) zou nu {afstand:.2f} m omlaag gaan")
 
 
+def hoogte_lezer(scf):
+    """Echte hoogte van het Flow deck via een log-variabele (alleen lezen, zoals scripts 01 en 05). Geeft een functie die de
+    laatste waarde in m geeft, of None als die ouder dan 1 s is of de variabele ontbreekt. Mislukt het: (None, tekst)."""
+    try:
+        from cflib.crazyflie.log import LogConfig
+        cfg = LogConfig(name="Hoogte", period_in_ms=100)
+        cfg.add_variable("stateEstimate.z", "float")
+        laatste = [None, 0.0]
+
+        def cb(ts, data, name):
+            laatste[0], laatste[1] = data["stateEstimate.z"], time.monotonic()
+        scf.cf.log.add_config(cfg)
+        cfg.data_received_cb.add_callback(cb)
+        cfg.start()
+    except Exception as e:
+        return None, f"hoogte meten mislukt ({type(e).__name__}: {e}), ik schat de hoogte"
+    return (lambda: laatste[0] if laatste[0] is not None and time.monotonic() - laatste[1] < 1.0 else None), "hoogte wordt gemeten (stateEstimate.z)"
+
+
 def start_controle(cam, slaap=time.sleep, log=print):
     """Herkenning aan en beeld aanwezig? Anders (False, tekst)."""
     if not cam.is_connected():
@@ -244,7 +282,9 @@ def main():
         # het with-blok landt altijd: bij een fout, bij de stopknop (Ctrl+C) en aan het einde
         with MotionCommander(scf, default_height=hoogte) as mc:
             try:
-                print("Reden om te landen:", vlieg(mc, cam))
+                lezer, tekst = hoogte_lezer(scf)
+                print(tekst)
+                print("Reden om te landen:", vlieg(mc, cam, hoogte=lezer))
             except Exception as e:
                 print(f"Fout in het script: {type(e).__name__}: {e}. Landen...")
         print("Geland")

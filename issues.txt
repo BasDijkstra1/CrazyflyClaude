@@ -158,3 +158,7 @@ Bestand: tools/gesture_logic.py, tools/gesture_profiles.py, tools/gesture_calibr
 #038 | Vingers in de app (beta.15) | Status: open
 Omschrijving: Geen codeverschil gevonden tussen probe en worker; gedeelde stap toegevoegd, debugregel nu/stabiel. Bas herstart de service en meldt de debugregel als 1 tot 4 vingers in de app of script 18 nog niet werken. Meetstand aangepast (gespiegeld, wachten, verspringen).
 Bestand: tools/gesture_worker.py, tools/gesture_probe.py, tools/gesture_calibrate.py, web/aideck.js
+
+#039 | Zichtbaar maken waarom script 18 niet reageert (beta.16) | Status: open
+Omschrijving: Logboek met reden per geblokkeerd manoeuvre, echte hoogte, GESTURE_FRAMES, worker-versie in het logboek. Bas vliegt (eerst DROOG) en meldt de logregels 'Gezien:' en 'start nog niet'.
+Bestand: standaard_scripts/18_vliegen_op_gebaren.py, gui/gesture.py, tools/gesture_worker.py, config.py

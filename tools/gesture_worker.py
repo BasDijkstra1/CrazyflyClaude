@@ -47,6 +47,15 @@ def norm_box(box, w, h):
     return [round(min(max(v, 0.0), 1.0), 3) for v in (x / w, y / h, (x + bw) / w, (y + bh) / h)]
 
 
+def version_info(args):
+    """Welke code draait: gewijzigd-tijd van de logica en het profiel, het profiel zelf en de instellingen. Zo ziet Bas dat nieuwe code draait."""
+    stamp = lambda name: time.strftime("%d-%m %H:%M:%S", time.localtime(os.path.getmtime(os.path.join(HERE, name))))
+    c = profiles.PROFILES["aideck"]
+    return (f"gesture_logic {stamp('gesture_logic.py')}, gesture_profiles {stamp('gesture_profiles.py')}, profiel aideck "
+            f"(FINGER_MARGIN {c['FINGER_MARGIN']}, THUMB_LEN {c['THUMB_LEN']}, THUMB_UP_RISE {c['THUMB_UP_RISE']}), "
+            f"{args.frames} beelden per gebaar, vergroting {args.scale:g}x")
+
+
 def build_result(stable, hand, hand_box, face_on, face_stable, face, face_box, fps, w, h):
     """De uitkomst voor de app. hand/face zijn HandState/FaceState; face_on False als gezichten niet draaien."""
     out = {"gesture": stable, "gesture_nl": g.NAMES_NL.get(stable, stable), "fps": round(fps, 1), "w": w, "h": h,
@@ -121,7 +130,7 @@ def main():
     else:
         notes.append(f"gezichten uit: modelbestand ontbreekt ({args.face_model}); download blaze_face_short_range.tflite van {FACE_URL} "
                      "en zet het in tools/models/")
-    emit({"event": "start", "note": "; ".join(notes)})
+    emit({"event": "start", "note": "; ".join(notes), "info": version_info(args)})
 
     cfg = profiles.PROFILES["aideck"]
     deb, tracker, fps = g.Debouncer(args.frames), fl.FaceTracker(args.frames), fl.FpsCounter()

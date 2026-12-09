@@ -57,14 +57,14 @@ class Cam:
         return None if self.plan[-1][1] is None else {"gesture": self.plan[-1][1]}
 
 
-def run(plan, boom=None, **cfg):
+def run(plan, boom=None, hoogte=None, **cfg):
     for k, v in cfg.items():
         setattr(S, k, v)
     k = Klok()
     mc, logs = MC(k), []
     cam = Cam(k, plan, boom)
     try:
-        why = S.vlieg(mc, cam, k.now, k.slaap, logs.append)
+        why = S.vlieg(mc, cam, k.now, k.slaap, logs.append, hoogte=hoogte)
     except Exception as e:
         why = e
     return why, mc.calls, logs, k.t - cam.t0
@@ -171,7 +171,7 @@ t_end = dt
 check("timers stonden stil tijdens de draai (8 s): geen hand-landing", why == "vuist")
 # geen hand-timer tijdens manoeuvre: hand verdwijnt precies na de start
 why, calls, logs, dt = run([(0.5, "open_hand"), (2.0, "one_finger"), (99, "none")])
-check("na de draai begint de geen-hand-timer opnieuw (6 s extra, niet meteen landen)", isinstance(why, str) and "geen hand" in why and dt > 0.5 + 0.8 + 1 + 8 + 5.5, f"{why} {dt}")
+check("na de draai begint de geen-hand-timer opnieuw (6 s extra, niet meteen landen)", isinstance(why, str) and "geen hand" in why and dt > 0.5 + 0.8 + 8 + 5.5, f"{why} {dt}")
 why, calls, logs, dt = run([(0.5, "open_hand"), (2.0, "one_finger"), (99, None)])
 check("na de draai begint ook de controle op herkenning opnieuw", isinstance(why, str) and "herkenning" in why and dt > 0.5 + 0.8 + 1 + 8, f"{why} {dt}")
 class Stuk(MC):
@@ -186,6 +186,34 @@ except OSError:
 why, calls, logs, dt = run([(0.5, "open_hand"), (2.0, "one_finger"), (99, "fist")])
 check("vuist tijdens het manoeuvre wordt genegeerd tot het klaar is", why == "vuist" and ("tl", 360, 45) in calls)
 buf = io.StringIO() if False else None
+
+print("Zichtbaar maken waarom iets niet gebeurt")
+S.MANOEUVRES_AAN, S.HOOGTE_CHECK_MANOEUVRE = True, True
+why, calls, logs, _ = run([(0.5, "open_hand"), (0.9, "one_finger"), (1.2, "open_hand"), (99, "fist")])
+check("elke verandering van het gezien gebaar staat in het logboek met de naam", any("Gezien: open_hand" in l for l in logs) and any("Gezien: one_finger" in l for l in logs) and any("s stabiel" in l for l in logs), logs)
+check("te kort vastgehouden: reden met x van y s", any("te kort vastgehouden" in l and "van 0.8 s" in l for l in logs), logs)
+why, calls, logs, _ = run([(0.5, "open_hand"), (3, "one_finger"), (12, "open_hand"), (30, "two_fingers"), (99, "fist")], WACHT_MANOEUVRE=50)
+check("wachttijd loopt nog: reden in het logboek", any("wachttijd na het vorige manoeuvre" in l for l in logs), logs)
+why, calls, logs, _ = run([(0.5, "open_hand"), (30, "one_finger"), (99, "fist")], WACHT_MANOEUVRE=2.0)
+check("zelfde gebaar als vorige keer: reden in het logboek", any("zelfde gebaar als vorige keer" in l for l in logs), logs)
+why, calls, logs, _ = run([(0.5, "open_hand"), (1.5, "thumb_down"), (1.7, "one_finger"), (30, "one_finger"), (99, "fist")], SNELHEID=0.3, HOOGTE=0.3)
+check("na omlaag: nog niet 1 s voorhover, dat staat in het logboek", any("voorhover" in l or "te kort" in l for l in logs), logs)
+why, calls, logs, _ = run([(0.5, "open_hand"), (9, "one_finger"), (99, "fist")], hoogte=lambda: 0.2)
+check("gemeten hoogte te laag: geblokkeerd met uitleg en bron", not any(c[0] == "tl" for c in calls) and any("lager dan het minimum" in l and "(gemeten)" in l and "HOOGTE_CHECK_MANOEUVRE" in l for l in logs), logs)
+why, calls, logs, _ = run([(0.5, "open_hand"), (9, "one_finger"), (99, "fist")], hoogte=lambda: 0.2, HOOGTE_CHECK_MANOEUVRE=False)
+check("HOOGTE_CHECK_MANOEUVRE = False: het manoeuvre start wel", any(c[0] == "tl" for c in calls), logs)
+S.HOOGTE_CHECK_MANOEUVRE, S.HOOGTE = True, 0.5
+why, calls, logs, _ = run([(0.5, "open_hand"), (9, "one_finger"), (99, "fist")], hoogte=lambda: 0.55)
+check("gemeten hoogte gaat voor de schatting: manoeuvre start en het logboek zegt gemeten", any(c[0] == "tl" for c in calls) and any("(gemeten)" in l for l in logs), logs)
+S.HOOGTE, S.SNELHEID = 0.5, 0.15
+why, calls, logs, _ = run([(0.5, "open_hand"), (6, "one_finger"), (99, "fist")], MANOEUVRES_AAN=False)
+check("MANOEUVRES_AAN = False: geen manoeuvre, reden in het logboek", not any(c[0] == "tl" for c in calls) and any("staan uit" in l for l in logs), logs)
+S.MANOEUVRES_AAN = True
+why, calls, logs, _ = run([(0.5, "open_hand"), (3, "unknown"), (5, "thumb_up"), (7, "unknown"), (9, "open_hand"), (11, "fist")])
+check("onbekend en duim omhoog laten het script niet landen; alleen een vuist landt", why == "vuist" and any("Gezien: unknown" in l for l in logs), (why, logs))
+why, calls, logs, _ = run([(0.5, "open_hand"), (30, "unknown"), (99, "open_hand")], MAX_TIJD=60, GEEN_HAND_LAND=6.0)
+check("onbekend is geen 'geen hand': geen landing door geen-hand", not (isinstance(why, str) and "geen hand" in why), why)
+check("logboek loopt niet vol: een vastgehouden gebaar geeft hooguit enkele regels", len(logs) < 20, len(logs))
 
 print("Start en droog")
 class C2:

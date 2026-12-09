@@ -383,7 +383,7 @@ def create_app(sim):
     app["hub"] = Hub(sim)
     app["hub"].app = app
     app["gesture"] = GestureRunner(lambda: f"http://127.0.0.1:{os.environ.get('CF_PANEL_PORT', admin.get('port'))}",
-                                   log=app["hub"].log)      # BETA, standaard uit
+                                   log=app["hub"].log, args=["--frames", str(config.GESTURE_FRAMES)])      # BETA, standaard uit
     app["scripts"] = scripts_mod.ScriptRunner(
         app["hub"], sim, lambda payload: broadcast(app, json.dumps(payload)))
     api.setup_routes(app)

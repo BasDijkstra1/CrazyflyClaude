@@ -20,6 +20,9 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 # Aanpassen kan hier of met de omgevingsvariabele CF_GESTURE_PYTHON.
 GESTURE_PYTHON = os.environ.get("CF_GESTURE_PYTHON") or os.path.join(
     ROOT, ".venv-gebaren", "Scripts" if os.name == "nt" else "bin", "python.exe" if os.name == "nt" else "python")
+# Aantal opeenvolgende beelden waarin een gebaar gelijk moet zijn voor het telt (standaard 8; de probe gebruikt 6).
+# Bij weinig beelden per seconde van de herkenning is minder sneller; meer geeft rustiger gedrag. Ook met CF_GESTURE_FRAMES.
+GESTURE_FRAMES = int(os.environ.get("CF_GESTURE_FRAMES") or 8)
 SETTINGS_FILE = os.environ.get("CF_SETTINGS_FILE") or os.path.join(ROOT, "settings.json")
 
 # ---------------------------------------------------------------------------

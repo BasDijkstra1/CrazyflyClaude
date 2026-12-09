@@ -32,7 +32,8 @@ class GestureRunner:
         self._log = log or (lambda text, level="info": None)
         self._lock = threading.Lock()
         self.proc = None
-        self.state, self.note = "off", ""
+        self.state, self.note, self.info = "off", "", ""     # info: welke versie van de logica en welk profiel de worker draait
+        self._killer, self._fps_logged = None, False
         self.result, self.stamp = None, 0.0
         self._gen = 0
         self._tail = collections.deque(maxlen=5)
@@ -43,8 +44,13 @@ class GestureRunner:
     def start(self):
         """Zet de herkenning aan. Komt altijd meteen terug; een fout staat in note, de app blijft werken."""
         with self._lock:
-            if self.proc is not None and self.proc.poll() is None:
-                return
+            old, self.proc = self.proc, None
+            self._gen += 1
+        if old is not None:                       # een oude worker altijd eerst stoppen, ook als hij nog leeft
+            self._kill(old)
+        if self._killer is not None:              # en wachten tot een eerder gestarte stop klaar is
+            self._killer.join(5)
+        with self._lock:
             if not os.path.isfile(self.python):
                 self.state, self.note, self.result = "error", NO_PYTHON.format(path=self.python), None
                 self._log(f"Herkenning: {self.note}", "warn")
@@ -60,6 +66,7 @@ class GestureRunner:
             self._gen += 1
             self.state, self.note, self.result, self.stamp = "starting", "Herkenning start…", None, 0.0
             self._tail.clear()
+            self.info, self._fps_logged = "", False
             threading.Thread(target=self._read, args=(self.proc, self._gen), daemon=True, name="gesture-reader").start()
         self._log("Herkenning (beta) aan")
 
@@ -74,7 +81,8 @@ class GestureRunner:
             if blocking:
                 self._kill(proc)
             else:
-                threading.Thread(target=self._kill, args=(proc,), daemon=True, name="gesture-kill").start()
+                self._killer = threading.Thread(target=self._kill, args=(proc,), daemon=True, name="gesture-kill")
+                self._killer.start()
         if was_on:
             self._log("Herkenning (beta) uit")
 
@@ -114,11 +122,17 @@ class GestureRunner:
                         self.state, self.note, self.result = "error", str(msg["error"]), None
                         self._log(f"Herkenning: {self.note}", "warn")
                     elif msg.get("event") == "start":
-                        self.state, self.note = "running", str(msg.get("note") or "")
+                        self.state, self.note, self.info = "running", str(msg.get("note") or ""), str(msg.get("info") or "")
+                        if self.info:
+                            self._log(f"Herkenning draait: {self.info}")
                         if self.note:
                             self._log(f"Herkenning: {self.note}", "warn")
                     else:
                         self.state, self.result, self.stamp = "running", msg, time.monotonic()
+                        if not self._fps_logged and msg.get("fps"):
+                            self._fps_logged = True
+                            self._log(f"Herkenning: {msg['fps']} beelden per seconde verwerkt (een gebaar telt na "
+                                      f"{self.args[1] if len(self.args) > 1 else 8} gelijke beelden)")
         except (OSError, ValueError):
             pass
         code = proc.wait()
@@ -136,5 +150,5 @@ class GestureRunner:
             self.stop()
         with self._lock:
             fresh = self.result is not None and time.monotonic() - self.stamp < STALE
-            return {"enabled": self.state in ("starting", "running"), "state": self.state, "note": self.note,
+            return {"enabled": self.state in ("starting", "running"), "state": self.state, "note": self.note, "info": self.info,
                     "result": self.result if fresh else None}

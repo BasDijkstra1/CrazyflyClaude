@@ -37,3 +37,5 @@ De lessen staan in de map lessen/ (zie lessen/README.md) en verwijzen met "@open
 uit deze map.
 Na een script verbindt het paneel de drone zelf weer (tot 3 pogingen). Lukt dat niet: klik op Verbinden.
 Script 18: in het Scripts-tabblad zie je bij het camerabeeld nu ook de herkenning (zet die eerst aan bij het camerapaneel) en de laatste regel van het script.
+
+Script 18 logt elk gezien gebaar en de reden als een manoeuvre niet start. HOOGTE_CHECK_MANOEUVRE = False negeert de hoogtecontrole voor manoeuvres. Een onbekend gebaar laat hem niet landen; alleen een vuist.

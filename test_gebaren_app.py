@@ -96,7 +96,16 @@ wait(lambda: r.status()["state"] == "running")
 n = len(logs)
 p1 = r.proc
 r.start()
-check("twee keer starten geeft één proces", r.proc is p1)
+check("opnieuw starten stopt eerst de oude worker en geeft één nieuw proces", r.proc is not p1 and p1.poll() is not None and r.proc.poll() is None)
+INFO = fake_worker("print(json.dumps({'event':'start','note':'','info':'gesture_logic 01-01 00:00:00, profiel aideck'}), flush=True)" + chr(10) + "while True:" + chr(10) + "    print('" + RESULT + "', flush=True)" + chr(10) + "    time.sleep(0.1)" + chr(10))
+r2 = mk(python=sys.executable, worker=INFO)
+r2.start()
+wait(lambda: r2.status()["state"] == "running" and r2.status()["result"] is not None)
+check("de worker meldt welke versie en welk profiel draait (in status en logboek)", "gesture_logic" in r2.status()["info"] and any("Herkenning draait: gesture_logic" in t for l, t in logs))
+check("de gemeten beelden per seconde staan in het logboek", any("beelden per seconde verwerkt" in t for l, t in logs))
+r2.stop(blocking=True)
+import config as _c
+check("het aantal vereiste beelden staat in config.py (standaard 8)", _c.GESTURE_FRAMES == 8 and "GESTURE_FRAMES" in open(os.path.join(os.path.dirname(__file__), "gui", "server.py"), encoding="utf-8").read())
 r.stop(blocking=True)
 
 r = mk(python=sys.executable, worker=fake_worker("print(json.dumps({'error': 'modelbestand voor de hand ontbreekt: x'}), flush=True)\ntime.sleep(0.3)\n"))
