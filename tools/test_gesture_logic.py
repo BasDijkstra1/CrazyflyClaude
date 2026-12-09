@@ -64,6 +64,9 @@ def hand(fingers=(1, 1, 1, 1), thumb="in", point=None, cx=0.5, cy=0.6, scale=0.2
     return [(cx + x * pal / aspect, cy + y * pal) for x, y in raw]
 
 
+import gesture_profiles as P
+
+
 def rot(deg):
     """Richting van de wijsvinger, deg graden rechts van recht omhoog (0 = omhoog, 90 = rechts), als (dx, dy) met y omlaag."""
     return (math.sin(math.radians(deg)), -math.cos(math.radians(deg)))
@@ -147,6 +150,36 @@ seq = [mid, a, mid, mid, a]
 memo = {}
 g.classify(a, memo=memo)
 check("ruis rond de drempel geeft vanaf het geheugen een stabiel aantal", len({g.classify(x, memo=memo).fingers for x in seq}) == 1)
+
+print("Debugwaarden en deckmarge")
+st = g.classify(hand((1, 1, 0, 0), "in"))
+mt = st.metrics
+check("debugwaarden: per vinger een waarde en gestrekt ja/nee", set(mt["diff"]) == {"index", "middle", "ring", "pinky"} and mt["ext"]["index"] and not mt["ext"]["ring"], str(mt))
+check("debugwaarden: hoek van de wijsvinger is ongeveer 90 bij omhoog", abs(g.classify(hand((1, 0, 0, 0), "in")).metrics["index_angle"] - 90) < 10)
+check("debugtekst noemt vingers, drempels, duim en hoek", all(w in g.debug_text(st) for w in ("wijs", "middel", "aan>", "duim", "hoek")))
+check("debugtekst is leeg zonder hand", g.debug_text(g.HandState()) == "")
+check("de worker stuurt de debugwaarden mee", "debug" in open(os.path.join(os.path.dirname(__file__), "gesture_worker.py"), encoding="utf-8").read())
+# vinger die iets naar de camera wijst: kleinere tip-pols afstand. Met de oude deckmarge (0,16) telde hij niet.
+a2 = hand((1, 1, 0, 0), "in")
+def mid_diff(diff):
+    pts = [list(p) for p in a2]
+    wr = pts[0]
+    palm = math.hypot((pts[0][0] - pts[9][0]) * 4 / 3, pts[0][1] - pts[9][1])
+    ux, uy = pts[10][0] - wr[0], pts[10][1] - wr[1]
+    d0 = math.hypot(ux * 4 / 3, uy)
+    k = (d0 + diff * palm) / d0
+    pts[12] = [wr[0] + ux * k, wr[1] + uy * k]
+    return [tuple(p) for p in pts]
+short = mid_diff(0.14)
+check("deck: een iets korter gestrekte middelvinger (0,14) telt nu mee: 2 vingers", g.classify(short, cfg=P.PROFILES["aideck"]).gesture == g.TWO)
+check("deck: een gebogen vinger (-0,2) telt niet mee", g.classify(mid_diff(-0.2), cfg=P.PROFILES["aideck"]).fingers == 1)
+check("deck: een halfgebogen vinger (0,0) telt niet mee", g.classify(mid_diff(0.0), cfg=P.PROFILES["aideck"]).fingers == 1)
+check("deckprofiel: alle zes nieuwe gebaren herkend (2, 3, 4 vingers, 1 vinger, duim omlaag)",
+      [g.classify(hand(f, t), cfg=P.PROFILES["aideck"]).gesture for f, t in (((1, 0, 0, 0), "in"), ((1, 1, 0, 0), "in"), ((1, 1, 1, 0), "in"), ((1, 1, 1, 1), "in"), ((0, 0, 0, 0), "down"))]
+      == [g.ONE, g.TWO, g.THREE, g.FOUR, g.THUMB_DOWN])
+check("deckprofiel: open hand en vuist en wijzen links/rechts blijven werken",
+      [g.classify(hand(f, t, point=p), cfg=P.PROFILES["aideck"]).gesture for f, t, p in (((1, 1, 1, 1), "side", None), ((0, 0, 0, 0), "in", None), ((1, 0, 0, 0), "in", (-1, 0)), ((1, 0, 0, 0), "in", (1, 0)))]
+      == [g.OPEN, g.FIST, g.POINT_LEFT, g.POINT_RIGHT])
 
 print("Grenzen")
 check("schuin 20 graden naast omhoog is nog 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=rot(20))) == g.ONE)
@@ -263,7 +296,7 @@ check("webcamdrempels bleven gelijk", g.FINGER_MARGIN == 0.10 and g.CLOSE_SIZE =
 check("deckprofiel herkent nog steeds open hand en vuist", g.classify(big, cfg=prof.PROFILES["aideck"]).gesture == g.OPEN
       and g.classify(hand((0, 0, 0, 0)), cfg=prof.PROFILES["aideck"]).gesture == g.FIST)
 check("overschrijven met --drempel", prof.parse_overrides(["finger_margin=0,2"], prof.PROFILES["aideck"])["FINGER_MARGIN"] == 0.2)
-check("overschrijven verandert het profiel zelf niet", prof.PROFILES["aideck"]["FINGER_MARGIN"] == 0.16)
+check("overschrijven verandert het profiel zelf niet", prof.PROFILES["aideck"]["FINGER_MARGIN"] == 0.12)
 for bad in ("ONZIN=1", "FINGER_MARGIN", "FINGER_MARGIN=abc"):
     try:
         prof.parse_overrides([bad], {})

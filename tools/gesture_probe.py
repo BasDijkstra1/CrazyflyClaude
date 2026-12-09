@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--gezichten", action="store_true", help="ook gezichten opmerken (alleen aanwezig, positie en grootte)")
     ap.add_argument("--face-model", default=DEFAULT_FACE_MODEL, help="pad naar blaze_face_short_range.tflite")
     ap.add_argument("--camera", type=int, default=0, help="cameranummer van de webcam (0 is /dev/video0)")
+    ap.add_argument("--debug", action="store_true", help="ook de ruwe waarden per vinger in de terminal (in het venster staan ze altijd)")
     ap.add_argument("--headless", action="store_true", help="geen venster, alleen tekst in de terminal")
     ap.add_argument("--frames", type=int, default=6, help="beelden achter elkaar gelijk voor een gebaar telt (6 is ongeveer 0,4 s bij 15 beelden/s; bij het deck met veel beelden/s mag het hoger, bijv. 20)")
     ap.add_argument("--model", default=DEFAULT_MODEL, help="pad naar hand_landmarker.task")
@@ -146,7 +147,7 @@ def main():
                 text = g.describe(stable, st if st.x is not None else None)
                 if faces is not None:
                     text += f" | {fl.face_text(fstable, fstate)}"
-                print(f"{text} | {rate:.0f} beelden/s" + (f" | hand {st.size:.2f} | vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" if st.size is not None else ""), flush=True)
+                print(f"{text} | {rate:.0f} beelden/s" + (f" | hand {st.size:.2f} | vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" + (' | ' + g.debug_text(st) if args.debug else '') if st.size is not None else ""), flush=True)
                 last_text = key
             if show:
                 if pts:
@@ -156,6 +157,9 @@ def main():
                 label += f"   {rate:.0f}/s" + (f"   hand {st.size:.2f}   vingers {st.fingers} duim {'uit' if st.thumb_out else 'in'}" if st.size is not None else "")
                 cv2.rectangle(bgr, (0, 0), (w, 36), (0, 0, 0), -1)
                 cv2.putText(bgr, label, (8, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                parts = g.debug_text(st).split(" | ") if st.metrics else []
+                for i, line in enumerate(parts):      # onderin: waarde per vinger, drempels, duim, hoek van de wijsvinger
+                    cv2.putText(bgr, line, (8, h - 8 - 22 * (len(parts) - 1 - i)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
                 if faces is not None and fstate.present:
                     cx, cy, sz = int(fstate.x * w), int(fstate.y * h), int(fstate.size * h)
                     cv2.rectangle(bgr, (cx - sz // 2, cy - sz // 2), (cx + sz // 2, cy + sz // 2), (255, 160, 0) if fstable else (120, 120, 120), 2)

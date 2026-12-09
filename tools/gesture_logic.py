@@ -48,8 +48,9 @@ FINGERS = {"index": (5, 6, 8), "middle": (9, 10, 12), "ring": (13, 14, 16), "pin
 class HandState:
     """Wat er in één beeld te zien is: gebaar, positie (x, y van 0 tot 1) en een grove afstandsmaat."""
 
-    def __init__(self, gesture=NONE, x=None, y=None, size=None, distance=None, fingers=None, thumb_out=None):
+    def __init__(self, gesture=NONE, x=None, y=None, size=None, distance=None, fingers=None, thumb_out=None, metrics=None):
         self.gesture, self.x, self.y, self.size, self.distance = gesture, x, y, size, distance
+        self.metrics = metrics      # debug: de ruwe waarden achter de beslissing (zie classify)
         self.fingers, self.thumb_out = fingers, thumb_out      # aantal gestrekte vingers (zonder duim) en of de duim uit is
 
     def __repr__(self):
@@ -96,9 +97,10 @@ def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
 
     memo = {} if memo is None else memo
     hyst, t_hyst = c.get("FINGER_HYST", FINGER_HYST), c.get("THUMB_HYST", THUMB_HYST)
-    ext = {}
+    ext, diffs = {}, {}
     for name, (mcp, pip, tip) in FINGERS.items():
         diff = (_d(pts[tip], pts[WRIST], aspect) - _d(pts[pip], pts[WRIST], aspect)) / palm
+        diffs[name] = diff
         ext[name] = diff > (margin - hyst if memo.get(name) else margin)
         memo[name] = ext[name]
     ratio = _d(pts[THUMB_TIP], pts[17], aspect) / palm
@@ -110,6 +112,13 @@ def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
     n = sum(ext.values())
     pattern = (ext["index"], ext["middle"], ext["ring"], ext["pinky"])
     state.fingers, state.thumb_out = n, thumb_out
+    ivx, ivy = (pts[8][0] - pts[5][0]) * aspect, pts[8][1] - pts[5][1]
+    state.metrics = {      # waarde per vinger = (tip-pols minus middelste gewricht-pols) in palmlengtes; gestrekt als > drempel
+        "diff": {k: round(v, 3) for k, v in diffs.items()}, "ext": dict(ext),
+        "thumb_ratio": round(ratio, 3), "thumb_dy": round(dy / palm, 3),
+        "index_angle": round(math.degrees(math.atan2(-ivy, ivx)), 1),   # 90 = recht omhoog, 0 = rechts, 180 = links
+        "margin": margin, "margin_off": round(margin - hyst, 3), "thumb_out_at": t_out,
+    }
 
     if n == 4:
         state.gesture = OPEN if thumb_out else FOUR
@@ -163,6 +172,22 @@ class Debouncer:
             if self.frames <= 1:
                 self.current, self._cand, self._count = gesture, None, 0
         return self.current
+
+
+def debug_text(state):
+    """Eén regel met de ruwe waarden achter een beslissing, om drempels af te stellen. Leeg zonder hand.
+    Per vinger: waarde en + (gestrekt) of - (niet). Gestrekt als de waarde boven 'aan' komt, en blijft het tot onder 'uit'."""
+    m = getattr(state, "metrics", None)
+    if not m:
+        return ""
+    return debug_from_metrics(m)
+
+
+def debug_from_metrics(m):
+    names = (("index", "wijs"), ("middle", "middel"), ("ring", "ring"), ("pinky", "pink"))
+    vingers = " ".join(f"{n} {m['diff'][k]:+.2f}{'+' if m['ext'][k] else '-'}" for k, n in names)
+    return (f"{vingers} | aan>{m['margin']:.2f} uit<{m['margin_off']:.2f} | duim {m['thumb_ratio']:.2f} (uit>{m['thumb_out_at']:.2f}) "
+            f"hoogte {m['thumb_dy']:+.2f} | wijsvinger hoek {m['index_angle']:.0f} graden")
 
 
 def describe(gesture, state=None):

@@ -101,7 +101,7 @@ export function initAideck() {
   }
 
   // BETA: herkenning van gebaren en gezichten (alleen tonen). Standaard uit; het proces draait los van de app.
-  const gBoxes = $('gest-boxes'), gLine = $('gest-line'), gBtn = $('gest-toggle');
+  const gBoxes = $('gest-boxes'), gLine = $('gest-line'), gBtn = $('gest-toggle'), gDbg = $('gest-debug'), gDbgWrap = $('gest-debug-wrap');
   let gOn = false;
   const box = (b, cls, text) => b ? `<div class="gest-box ${cls}" style="left:${b[0] * 100}%;top:${b[1] * 100}%;width:${(b[2] - b[0]) * 100}%;height:${(b[3] - b[1]) * 100}%"><span>${text}</span></div>` : '';
   function gestRender(s) {
@@ -116,6 +116,17 @@ export function initAideck() {
     else {
       const face = r.face ? (r.face.present ? 'gezicht: ja' : 'gezicht: nee') : 'gezichten uit';
       gLine.textContent = `${r.gesture_nl} · ${face} · ${r.fps}/s${s.note ? ` · ${s.note}` : ''}`;
+    }
+    const m = r && r.hand && r.hand.debug;      // per vinger de waarde, zodat echte getallen te melden zijn
+    gDbgWrap.hidden = !m;
+    if (m) {
+      const nm = { index: 'wijs', middle: 'middel', ring: 'ring', pinky: 'pink' };
+      gDbg.textContent = [
+        ...Object.keys(nm).map(k => `${nm[k]}: ${m.diff[k] >= 0 ? '+' : ''}${m.diff[k].toFixed(2)} ${m.ext[k] ? 'gestrekt' : 'niet'}`),
+        `aan > ${m.margin.toFixed(2)}, uit < ${m.margin_off.toFixed(2)}`,
+        `vingers: ${r.hand.fingers}, duim: ${m.thumb_ratio.toFixed(2)} (${r.hand.thumb_out ? 'uit' : 'in'}, uit > ${m.thumb_out_at.toFixed(2)})`,
+        `wijsvinger hoek: ${m.index_angle.toFixed(0)} graden (90 = omhoog)`,
+      ].join('\n');
     }
     gBoxes.innerHTML = r ? box(r.hand && r.hand.box, 'hand', esc(r.gesture_nl)) + box(r.face && r.face.box, 'face', 'gezicht') : '';
   }

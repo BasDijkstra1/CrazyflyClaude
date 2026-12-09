@@ -35,3 +35,4 @@ Lessen
 ------
 De lessen staan in de map lessen/ (zie lessen/README.md) en verwijzen met "@open naam.py" naar scripts
 uit deze map.
+Na een script verbindt het paneel de drone zelf weer (tot 3 pogingen). Lukt dat niet: klik op Verbinden.

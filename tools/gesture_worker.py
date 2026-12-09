@@ -53,7 +53,7 @@ def build_result(stable, hand, hand_box, face_on, face_stable, face, face_box, f
            "hand": None, "face": None}
     if hand is not None and hand.x is not None:
         out["hand"] = {"gesture_now": hand.gesture, "x": hand.x, "y": hand.y, "size": hand.size, "distance": hand.distance, "box": hand_box,
-                       "fingers": hand.fingers, "thumb_out": hand.thumb_out}
+                       "fingers": hand.fingers, "thumb_out": hand.thumb_out, "debug": hand.metrics}
     if face_on:
         out["face"] = {"present": bool(face_stable), "x": face.x if face_stable else None, "y": face.y if face_stable else None,
                        "size": face.size if face_stable else None, "box": face_box if face_stable else None}

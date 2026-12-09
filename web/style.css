@@ -538,3 +538,5 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
 .gest-line { color: var(--muted); font-variant-numeric: tabular-nums; }
 .gest-line.warn { color: var(--warn); white-space: normal; }
 .aideck-panel.collapsed .gest-bar { display: none; }
+.gest-debug { font-size: 0.8em; color: var(--muted); }
+.gest-debug pre { margin: 0.2em 0 0; white-space: pre-wrap; font-variant-numeric: tabular-nums; }

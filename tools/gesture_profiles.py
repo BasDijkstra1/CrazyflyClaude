@@ -14,14 +14,14 @@ PROFILES = {
         "DOWN_ANGLE": 35.0,   # graden van recht omlaag: wijzen omlaag
     },
     "aideck": {
-        "FINGER_MARGIN": 0.16,    # webcam 0,10: een gestrekte vinger moet duidelijker gestrekt zijn
+        "FINGER_MARGIN": 0.12,    # webcam 0,10. Was 0,16 (beta.11): te streng, een vinger die iets naar de camera wijst (kortere afstand tip-pols) telde niet als gestrekt, dus 1 tot 4 vingers vielen af. Gebogen vingers zitten rond -0,2, dus 0,12 houdt ruimte
         "THUMB_OUT": 0.95,        # webcam 0,85
-        "THUMB_UP_RISE": 0.90,    # webcam 0,80
+        "THUMB_UP_RISE": 0.75,    # webcam 0,80. Was 0,90 (beta.11): een duim omhoog of omlaag haalde die hoogte op het kleine beeld niet, dus werd het "vuist". Een vuist met duim opzij zit rond 0,3, dus 0,75 houdt ruimte
         "CLOSE_SIZE": 0.18,       # palmlengte als deel van de beeldhoogte; groothoek: de hand is sneller klein
         "FAR_SIZE": 0.07,
         "FINGER_HYST": 0.08,      # grotere hysterese: het kleine grijze beeld ruist meer
         "THUMB_HYST": 0.15,
-        "ONE_ANGLE": 35.0,        # ruimere hoeken (+ ONE_ANGLE + SIDE_ANGLE blijft onder 90, zodat de zones nooit overlappen)
+        "ONE_ANGLE": 40.0,        # ruimere hoeken (het deck zit schuin, de hand kantelt) (ONE_ANGLE + SIDE_ANGLE blijft onder 90, zodat de zones nooit overlappen)
         "SIDE_ANGLE": 40.0,
         "DOWN_ANGLE": 40.0,
     },
