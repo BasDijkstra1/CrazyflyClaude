@@ -5,9 +5,12 @@ Met een nagebouwde nmcli: er wordt geen echt netwerk aangeraakt.
     python test_aideck_wifi.py
 """
 
+import os
 import socket
 import sys
+import tempfile
 import threading
+import time
 
 from gui import aideck_nc
 from gui.aideck_wifi import SSID, WifiError, WifiManager
@@ -24,7 +27,8 @@ class FakeNmcli:
     """Antwoorden per soort opdracht; onthoudt alle opdrachten."""
 
     def __init__(self, active="Thuis:802-11-wireless:wlp2s0\n", up=(0, "", ""), connect=(0, "", ""), ip_after=1,
-                 missing=False):
+                 missing=False, delay=None):
+        self.delay = delay
         self.calls, self.active, self.up, self.connect, self.ip_after, self.missing = [], active, up, connect, ip_after, missing
         self.ip_polls = 0
 
@@ -38,9 +42,13 @@ class FakeNmcli:
         if "IP4.ADDRESS" in args:
             self.ip_polls += 1
             return 0, ("192.168.4.2/24\n" if self.ip_polls >= self.ip_after else ""), ""
-        if args[-3:-1] == ["wifi", "connect"] or "wifi" in args:
+        if "wifi" in args:
             return self.connect
         if "up" in args:
+            if self.delay is not None:
+                self.delay.wait(10)
+            if self.up[0] == 0:
+                self.active = f"{args[-1]}:802-11-wireless:wlp2s0\n"
             return self.up
         return 1, "", "onbekend"
 
@@ -70,7 +78,8 @@ check("eerste opdracht is het profiel aideck-nanocockpit",
       ["nmcli", "--wait", "15", "connection", "up", "id", SSID] in f.calls)
 f.calls.clear()
 m.restore()
-check("camera uit: oorspronkelijke verbinding terug", f.calls == [["nmcli", "connection", "up", "id", "Thuis"]], f.calls)
+check("camera uit: oorspronkelijke verbinding terug", f.calls[-1] == ["nmcli", "connection", "up", "id", "Thuis"], f.calls)
+check("herstel is gelogd", any("Wifi terugzetten naar Thuis" in t for _, t in logs) and any("Wifi hersteld" in t for _, t in logs))
 check("na herstellen geen internetmelding meer", not m.no_internet and m.note == "")
 f.calls.clear()
 m.restore()
@@ -85,7 +94,9 @@ m, logs = manager(f)
 check("Not authorized: geen tweede poging, duidelijke melding", not m.join() and len(f.ups()) == 1
       and "README" in m.note and "handmatig" in m.note, m.note)
 check("Not authorized staat in het logboek", any("README" in t for _, t in logs))
-check("na mislukken niets te herstellen", (m.restore(), f.calls[-1:] != [["nmcli", "connection", "up", "id", "Thuis"]])[1])
+n = len(f.calls)
+m.restore()
+check("na mislukken niets te herstellen", len(f.calls) == n and m.previous is None)
 
 f = FakeNmcli(up=(10, "", "unknown"), connect=(1, "", "Error: Connection activation failed: Secrets were required, but not provided."))
 m, _ = manager(f)
@@ -120,7 +131,27 @@ check("naam die met '-' begint wordt geweigerd", not m.join() and not f.ups() an
 
 f = FakeNmcli(ip_after=999)
 m, _ = manager(f)
-check("geen IP binnen 15 s: melding, geen herstel nodig", not m.join() and "IP-adres" in m.note and not m.joined)
+check("geen IP binnen 15 s: melding", not m.join() and "IP-adres" in m.note and not m.joined)
+f.calls.clear()
+m.restore()
+check("geen IP: de oude wifi komt toch terug", ["nmcli", "connection", "up", "id", "Thuis"] in f.calls and m.previous is None, f.calls)
+
+f = FakeNmcli()
+m, logs = manager(f)
+m.join()
+f.up = (4, "", "Error: Connection activation failed: No suitable device")
+m.restore()
+check("herstel mislukt: melding met handmatig commando", 'nmcli connection up id "Thuis"' in m.note and m.pending, m.note)
+check("herstel mislukt staat als waarschuwing in het logboek", any(l == "warn" and "Thuis" in t for l, t in logs))
+
+path = os.path.join(tempfile.mkdtemp(prefix="cf_wifi_"), "vorige.json")
+f = FakeNmcli()
+m, _ = WifiManager(run=f, log=lambda *a: None, linux=True, clock=lambda: 0.0, sleep=lambda s: None, state_path=path), None
+m.join()
+m2 = WifiManager(run=FakeNmcli(), log=lambda *a: None, linux=True, state_path=path)
+check("de vorige verbinding overleeft een herstart", m2.previous == "Thuis" and m2.pending, m2.previous)
+m.restore()
+check("na herstel staat er niets meer bewaard", not os.path.exists(path))
 
 f = FakeNmcli()
 m, _ = manager(f, linux=False)
@@ -156,6 +187,72 @@ try:
 finally:
     socket.create_connection = real
 check("eerste poging na sluiting na 3 s, daarna oplopend", stop.waits == [3, 5, 10, 20, 30, 30], stop.waits)
+
+print("Uit reageert meteen")
+socket.create_connection = lambda *a, **k: (_ for _ in ()).throw(OSError("no route"))
+try:
+    gate = threading.Event()
+    fake = FakeNmcli(delay=None)
+    cam = aideck_nc.NanoCamera(log_fn=lambda t, l="info": camlogs.append(t)) if False else aideck_nc.NanoCamera()
+    camlogs = []
+    cam._log = lambda t, l="info": camlogs.append(t)
+    cam.wifi = WifiManager(run=fake, log=cam._log, linux=True, state_path=None)
+    cam.configure(True, "192.168.4.1", 5000, wifi_auto=True)
+    for _ in range(100):
+        if cam.wifi.joined:
+            break
+        time.sleep(0.05)
+    check("camera aan: wifi verbonden", cam.wifi.joined and cam.state in ("connecting", "no_deck"))
+    fake.delay = gate                      # het terugzetten van de wifi is nu traag
+    t0 = time.monotonic()
+    cam.configure(False, "192.168.4.1", 5000)
+    took = time.monotonic() - t0
+    check("Uit komt meteen terug terwijl nmcli hangt", took < 0.5 and cam.state == "off" and not cam.enabled, f"{took:.2f}s")
+    check("status is meteen off", cam.status()["state"] == "off" and cam.status()["enabled"] is False)
+    time.sleep(0.5)
+    check("wifi wordt nog hersteld (op de achtergrond)", cam.wifi.pending and "teruggezet" in cam.status()["wifi_note"], cam.status()["wifi_note"])
+    gate.set()
+    for _ in range(100):
+        if not cam.wifi.pending:
+            break
+        time.sleep(0.05)
+    check("daarna is de wifi hersteld", not cam.wifi.pending and fake.active.startswith("Thuis"), fake.active)
+    check("logregels voor elke stap", all(any(x in t for t in camlogs) for x in
+          ("Verbinding met het AI deck gesloten", "Wifi terugzetten naar Thuis", "Wifi hersteld")), camlogs)
+
+    # mislukte herstelstap: Uit komt ook dan meteen terug, de melding blijft staan
+    fake2 = FakeNmcli()
+    cam2 = aideck_nc.NanoCamera()
+    cam2._log = lambda t, l="info": None
+    cam2.wifi = WifiManager(run=fake2, log=cam2._log, linux=True, state_path=None)
+    cam2.configure(True, "192.168.4.1", 5000, wifi_auto=True)
+    for _ in range(100):
+        if cam2.wifi.joined:
+            break
+        time.sleep(0.05)
+    fake2.up = (4, "", "Error: nope")
+    t0 = time.monotonic()
+    cam2.configure(False, "192.168.4.1", 5000)
+    check("Uit met mislukt herstel komt meteen terug", time.monotonic() - t0 < 0.5 and cam2.state == "off")
+    time.sleep(0.5)
+    check("mislukt herstel: handmatig commando in de status", 'nmcli connection up id "Thuis"' in cam2.status()["wifi_note"], cam2.status()["wifi_note"])
+
+    # Uit terwijl het verbinden met het deck-wifi nog bezig is: de oude wifi moet toch terug
+    fake3 = FakeNmcli(delay=threading.Event(), ip_after=999)
+    cam3 = aideck_nc.NanoCamera()
+    cam3._log = lambda t, l="info": None
+    cam3.wifi = WifiManager(run=fake3, log=cam3._log, linux=True, state_path=None)
+    cam3.configure(True, "192.168.4.1", 5000, wifi_auto=True)
+    time.sleep(0.3)
+    cam3.configure(False, "192.168.4.1", 5000)
+    fake3.delay.set()
+    for _ in range(150):
+        if not cam3.wifi.pending:
+            break
+        time.sleep(0.05)
+    check("Uit tijdens het verbinden zet de oude wifi toch terug", not cam3.wifi.pending and fake3.active.startswith("Thuis"), fake3.active)
+finally:
+    socket.create_connection = real
 
 st = aideck_nc.NanoCamera().status()
 check("status bevat wifi-melding en internetvlag", "wifi_note" in st and st["no_internet"] is False)

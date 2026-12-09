@@ -9,6 +9,8 @@ BETA: automatisch verbinden met het wifi van het AI-deck ("aideck-nanocockpit") 
 - Alle nmcli-aanroepen lopen via één uitvoerder (run), zodat de logica te testen is zonder echt netwerk.
 """
 
+import json
+import os
 import re
 import subprocess
 import sys
@@ -68,7 +70,7 @@ def explain_failure(err):
 
 
 class WifiManager:
-    def __init__(self, run=None, log=None, linux=None, clock=time.monotonic, sleep=None):
+    def __init__(self, run=None, log=None, linux=None, clock=time.monotonic, sleep=None, state_path=None):
         self._run = run or default_run
         self._log = log or (lambda text, level="info": None)
         self.linux = sys.platform.startswith("linux") if linux is None else linux
@@ -79,6 +81,38 @@ class WifiManager:
         self.joined = False      # de pc zit nu (door ons) op het deck-wifi
         self.wired = False       # er is ook een kabelverbinding actief (dan blijft internet er gewoon)
         self.note = ""           # laatste melding voor het paneel
+        self._state_path = state_path   # bestand waarin de vorige verbinding staat, zodat een herstart hem niet kwijtraakt
+        self._set_previous(self._load_previous(), save=False)
+
+    @property
+    def pending(self):
+        """True zolang er een wifi-verbinding is die nog terug moet komen."""
+        return self.previous is not None
+
+    def _load_previous(self):
+        if not self._state_path:
+            return None
+        try:
+            with open(self._state_path, encoding="utf-8") as f:
+                name = json.load(f).get("previous")
+        except (OSError, ValueError, AttributeError):
+            return None
+        return name if isinstance(name, str) and safe_name(name) else None
+
+    def _set_previous(self, name, save=True):
+        self.previous = name
+        if not (save and self._state_path):
+            return
+        try:
+            if name is None:
+                if os.path.exists(self._state_path):
+                    os.remove(self._state_path)
+            else:
+                os.makedirs(os.path.dirname(self._state_path) or ".", exist_ok=True)
+                with open(self._state_path, "w", encoding="utf-8") as f:
+                    json.dump({"previous": name}, f)
+        except OSError as e:
+            self._log(f"Wifi: de vorige verbinding kon niet worden bewaard ({e})", "warn")
 
     @property
     def no_internet(self):
@@ -129,7 +163,9 @@ class WifiManager:
             if wifi is not None and not safe_name(wifi):
                 raise WifiError("De naam van je huidige wifi bevat tekens die ik niet veilig kan terugzetten. "
                                 f"Verbind handmatig met {SSID}")
-            self.previous = wifi       # was het deck-wifi al actief, dan blijft previous zoals het was
+            prior = self.previous
+            if wifi is not None:       # was het deck-wifi al actief of is er geen wifi, dan blijft previous zoals het was
+                self._set_previous(wifi)
             self._log(f"AI deck wifi: huidige verbinding {wifi or 'geen wifi'}, verbinden met {SSID}")
             rc, _, err = self._nmcli("--wait", str(int(JOIN_WAIT)), "connection", "up", "id", SSID, timeout=UP_TIMEOUT)
             if rc != 0 and not ("not authorized" in err.lower() or "not authorised" in err.lower()):
@@ -137,6 +173,7 @@ class WifiManager:
                 rc, _, err = self._nmcli("--wait", str(int(JOIN_WAIT)), "device", "wifi", "connect", SSID,
                                          timeout=UP_TIMEOUT)
             if rc != 0:
+                self._set_previous(prior)      # de oude wifi is niet verlaten: niets terug te zetten
                 raise WifiError(explain_failure(err))
         end = self._clock() + JOIN_WAIT
         while not self._has_ip():
@@ -152,22 +189,33 @@ class WifiManager:
         return True
 
     def restore(self):
-        """Zet de oorspronkelijke wifi-verbinding terug (als wij die hebben verlaten)."""
+        """
+        Zet de oorspronkelijke wifi-verbinding terug. Geen voorwaarde dat de verbinding met het deck gelukt was:
+        zodra we de oude wifi hebben verlaten (ook als het IP-adres uitbleef of Uit tijdens het verbinden kwam) moet hij terug.
+        Mislukt het, dan blijft de naam bewaard (ook na een herstart) en staat het handmatige commando in de melding.
+        """
         if not self.linux:
             return
         with self._lock:
-            if not self.joined:
-                return
-            prev, self.previous, self.joined, self.note = self.previous, None, False, ""
+            prev, was_joined = self.previous, self.joined
+            self.joined = False
             if prev is None:
-                self._log("AI deck wifi: er was geen eerdere wifi-verbinding, niets te herstellen")
+                if was_joined:
+                    self._log("Wifi: er was geen eerdere wifi-verbinding, niets terug te zetten")
+                self.note = ""
                 return
+            self.note = f"Wifi wordt teruggezet naar {prev}…"
+            self._log(f"Wifi terugzetten naar {prev}")
             try:
-                rc, _, err = self._nmcli("connection", "up", "id", prev, timeout=UP_TIMEOUT)
+                if not any(n == prev and t in WIFI_TYPES for n, t, _ in self._active()):
+                    rc, _, err = self._nmcli("connection", "up", "id", prev, timeout=UP_TIMEOUT)
+                    if rc != 0:
+                        raise WifiError(err.strip()[:120] or f"nmcli gaf code {rc}")
             except WifiError as e:
-                self._log(f"AI deck wifi: oude verbinding {prev} terugzetten lukte niet ({e})", "warn")
+                self.note = (f"Wifi terugzetten naar {prev} mislukt ({e}). Zet het handmatig terug met: "
+                             f'nmcli connection up id "{prev}"')
+                self._log(self.note, "warn")
                 return
-            if rc != 0:
-                self._log(f"AI deck wifi: oude verbinding {prev} terugzetten lukte niet ({err.strip()[:120]})", "warn")
-            else:
-                self._log(f"AI deck wifi: oorspronkelijke verbinding {prev} hersteld")
+            self._set_previous(None)
+            self.note = ""
+            self._log(f"Wifi hersteld: {prev}")

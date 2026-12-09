@@ -119,8 +119,12 @@ kbd {
 .drone-head { display: flex; align-items: center; gap: 8px; }
 .drone-name { font-weight: 600; }
 .drone-sub { color: var(--faint); font-size: var(--fs-12); flex: 1; }
-.drone-meta { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; color: var(--muted); font-size: var(--fs-12); }
-.batt { flex: 1; height: 4px; background: var(--tint-06); border-radius: var(--r-2); overflow: hidden; }
+.drone-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 10px; color: var(--muted); font-size: var(--fs-12); }
+.nowrap { white-space: nowrap; }
+.batt-load { flex-basis: 100%; color: var(--faint); }
+.batt-load:empty { display: none; }
+/* de balk houdt altijd een minimale breedte: de tekst ernaast mag hem niet wegdrukken */
+.batt { flex: 1 1 60px; min-width: 60px; height: 4px; background: var(--tint-06); border-radius: var(--r-2); overflow: hidden; }
 .batt i { display: block; height: 100%; background: var(--ok); transition: width .3s; }
 .drone-card .btn { width: 100%; }
 

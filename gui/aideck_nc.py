@@ -26,6 +26,7 @@ radioverbinding, de 3D-weergave en de vluchtbesturing nooit aan.
 
 import binascii
 import io
+import os
 import socket
 import struct
 import threading
@@ -34,6 +35,7 @@ import time
 import numpy as np
 from PIL import Image
 
+import config
 from gui.aideck_wifi import WifiManager
 
 PORT = 5000
@@ -163,12 +165,15 @@ class NanoCamera:
 
     def __init__(self, log_fn=None):
         self._lock = threading.Lock()
+        self._trans = threading.Lock()   # één omschakeling tegelijk (stoppen, wifi terugzetten, starten)
+        self._gen = 0                    # telt de verzoeken aan/uit: een oud verzoek start niets meer
         self._thread = None
         self._stop = threading.Event()
         self._log = log_fn or (lambda text, level="info": None)
         self.enabled = False
         self.wifi_auto = True     # BETA: zelf met het wifi van het deck verbinden (alleen Linux)
-        self.wifi = WifiManager(log=lambda text, level="info": self._log(text, level))
+        self.wifi = WifiManager(log=lambda text, level="info": self._log(text, level),
+                                state_path=os.path.join(config.DATA_DIR, "aideck_wifi_vorige.json"))
         self.host, self.port = "192.168.4.1", PORT
         self.state = "off"        # off, connecting, linked (verbonden, nog geen beeld), connected, no_deck
         self.note = ""
@@ -186,54 +191,83 @@ class NanoCamera:
     # ------------------------------------------------------------ beheer
 
     def configure(self, enabled, host, port=PORT, wifi_auto=None):
+        """
+        Aan of uit. Komt altijd meteen terug: de status verandert direct, het sluiten van de verbinding en het
+        terugzetten van de wifi (nmcli kan lang duren) gebeuren op de achtergrond in _finish.
+        """
         host = (host or "").strip() or "192.168.4.1"
         with self._lock:
             if wifi_auto is not None:
                 self.wifi_auto = bool(wifi_auto)
             changed = (enabled, host, port) != (self.enabled, self.host, self.port)
             self.enabled, self.host, self.port = bool(enabled), host, int(port)
-        if not changed:
-            return
-        self._halt()
+        if changed or (not enabled and self.wifi.pending):   # ook Uit als er nog wifi terug moet (bijv. na een herstart)
+            self._transition(bool(enabled), host, int(port))
+
+    def _transition(self, enabled, host, port):
+        self._gen += 1
+        old_stop, old_thread = self._stop, self._thread
+        old_stop.set()
+        self._thread = None
+        self._clear()
         if enabled:
             self._set("connecting", "Verbinden met het AI deck…")
-            self._stop = threading.Event()
-            self._thread = threading.Thread(target=self._run, args=(self._stop, host, int(port)), daemon=True,
-                                            name="aideck-camera")
-            self._thread.start()
         else:
             self._set("off", "")
-            # eerst is de verbinding met het deck dicht (_halt), pas dan gaat de pc terug naar zijn eigen wifi;
-            # in een eigen thread, want nmcli kan seconden duren en dit draait in een verzoek van het paneel
-            threading.Thread(target=self.wifi.restore, daemon=True, name="aideck-wifi-restore").start()
+        threading.Thread(target=self._finish, args=(self._gen, enabled, host, port, old_thread), daemon=True,
+                         name="aideck-transition").start()
+
+    def _finish(self, gen, enabled, host, port, old_thread):
+        with self._trans:
+            if old_thread is not None:
+                old_thread.join(10)
+                self._log("Verbinding met het AI deck gesloten" if not old_thread.is_alive() else
+                          "AI deck: de ontvanger stopt niet op tijd (nog bezig met sluiten)",
+                          "info" if not old_thread.is_alive() else "warn")
+            if gen != self._gen:
+                return                     # er kwam een nieuw verzoek: dat doet de rest
+            if enabled:
+                self._stop = threading.Event()
+                self._thread = threading.Thread(target=self._run, args=(self._stop, host, port), daemon=True,
+                                                name="aideck-camera")
+                self._thread.start()
+            else:
+                self.wifi.restore()
 
     def stop(self):
         """Alles dicht (ontvanger, TCP, UDP) en het eigen wifi terug. Ook voor het stoppen van de service."""
-        self._halt()
         self.enabled = False
+        self._gen += 1
+        self._halt()
         self._set("off", "")
         self.wifi.restore()
 
     def _set(self, state, note):
         """Zet de status en schrijft elke wijziging van de status in het logboek."""
+        if not self.enabled and state != "off":
+            return                         # een ontvanger die nog afsluit mag "uit" niet overschrijven
         if state != self.state:
             self._log({"off": "AI deck: camera uit", "connecting": f"AI deck: verbinden met {self.host}:{self.port}",
                        "linked": "AI deck: verbonden, wacht op beeld", "connected": "AI deck: beeld ontvangen",
                        "no_deck": "AI deck: geen verbinding"}[state], "warn" if state == "no_deck" else "info")
         self.state, self.note = state, note
 
-    def _halt(self):
-        """Stopt de ontvanger en wacht tot de verbinding echt dicht is: er is nooit meer dan één verbinding met het deck."""
-        self._stop.set()
-        t, self._thread = self._thread, None
-        if t is not None and t is not threading.current_thread():
-            t.join(8)
-            if t.is_alive():
-                self._log("AI deck: de ontvanger stopt niet op tijd (nog bezig met sluiten)", "warn")
+    def _clear(self):
         with self._lock:
             self.frame = self.jpeg = None
             self.fps, self.missed, self._last_id, self.total_frames = 0.0, 0, None, 0
             self.rx = {"tcp": 0, "udp": 0}
+
+    def _halt(self):
+        """Stopt de ontvanger en wacht tot de verbinding echt dicht is (alleen voor stop(): die mag wachten)."""
+        self._stop.set()
+        t, self._thread = self._thread, None
+        if t is not None and t is not threading.current_thread():
+            t.join(8)
+            self._log("Verbinding met het AI deck gesloten" if not t.is_alive() else
+                      "AI deck: de ontvanger stopt niet op tijd (nog bezig met sluiten)",
+                      "info" if not t.is_alive() else "warn")
+        self._clear()
 
     def status(self):
         return {"beta": True, "enabled": self.enabled, "host": self.host, "port": self.port, "state": self.state,
@@ -244,7 +278,7 @@ class NanoCamera:
     def latest(self):
         """(numpy-array, teller) van het laatste beeld, of (None, 0) als er geen recent beeld is."""
         with self._lock:
-            if self.frame is None or time.time() - self.stamp > STALE:
+            if not self.enabled or self.frame is None or time.time() - self.stamp > STALE:
                 return None, 0
             return self.frame, self.seq
 

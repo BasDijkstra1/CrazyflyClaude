@@ -82,7 +82,12 @@ export function initAideck() {
       panel.classList.toggle('hidden', !s.enabled);
       const sc = $('sc-cam'); if (sc) sc.classList.toggle('hidden', !s.enabled);
       live = s.enabled && s.state === 'connected';
-      if (!s.enabled) { imgs.forEach(i => { i.hidden = true; }); return; }
+      if (!s.enabled) {
+        imgs.forEach(i => { i.hidden = true; });
+        const off = $('cam-status');       // ook na Uit: laat zien dat de wifi nog wordt teruggezet, of dat dat mislukte
+        if (off) off.textContent = ['Camera uit', s.wifi_note].filter(Boolean).join('. ');
+        return;
+      }
       if (!live || s.seq === seq) imgs.forEach(i => { i.hidden = !live; });
       seq = s.seq;
       const text = [s.note || (s.state === 'connected' ? '' : 'Geen AI deck verbinding'), s.wifi_note].filter(Boolean).join('. ');

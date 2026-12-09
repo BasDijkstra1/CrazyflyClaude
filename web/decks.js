@@ -61,7 +61,16 @@ export function initDecks(c) {
     $('led-msg').textContent = 'Bezig... (ziet hij niets, kijk dan in het logboek onderin)';
     ledRainbow = Date.now() + 15000;
   });
-  const cam = enabled => fetch('/api/aideck', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  const cam = enabled => {
+    if (!enabled) {     // Uit reageert meteen: paneel weg, status direct; de server sluit en herstelt op de achtergrond
+      $('cam-status').textContent = 'Camera uit';
+      document.querySelectorAll('.aideck-msg').forEach(m => { m.textContent = ''; });
+      ['aideck-panel', 'sc-cam'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+      document.querySelectorAll('#sc-cam-img, #aideck-img, .aideck-body img').forEach(i => { i.hidden = true; });
+    }
+    return camSend(enabled);
+  };
+  const camSend = enabled => fetch('/api/aideck', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled, host: $('cam-host').value.trim(), port: parseInt($('cam-port').value, 10) || 5000 }) })
     .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error); document.dispatchEvent(new Event('aideck-refresh')); })
     .catch(e => { $('cam-status').textContent = `Camera: de app kreeg geen antwoord van de server (${e.message}). Herlaad de pagina.`; });

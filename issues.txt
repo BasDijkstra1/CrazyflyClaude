@@ -110,3 +110,11 @@ Bestand: web/style.css
 #026 | AI deck beta.5: echte test van power cycle, Uit, wifi wisselen en accuweergave | Status: open
 Omschrijving: Beta.5 is alleen getest met nagebootste nmcli en wachttijden (test_aideck_wifi.py). Nog te doen op de Ubuntu-pc met een echt deck: drone uit en aan (komt het beeld terug?), Uit en daarna `ss -tn dst 192.168.4.1` (leeg?), automatisch wifi wisselen (met en zonder polkit-regel), en de accuweergave tijdens een echte vlucht.
 Bestand: gui/aideck_nc.py, gui/aideck_wifi.py, web/app.js, web/accuwaarschuwing.js
+
+#027 | Uit-knop camera en wifi herstellen, accubalk tijdens vliegen (beta.6) | Status: open
+Omschrijving: Oorzaak Uit: gui/server.py (aideck_set) riep configure() synchroon aan; die wachtte tot 8 s op de ontvanger-thread (gui/aideck_nc.py _halt), die in nmcli hing, en blokkeerde daarmee de server. Het herstellen sloeg bovendien over als het IP-adres van het deck niet kwam (gui/aideck_wifi.py restore eiste joined=True), dus de oude wifi kwam niet terug. Oorzaak accubalk: web/style.css .batt (flex:1) werd weggedrukt door de lange tekst naast de balk (web/app.js). Beide opgelost met nagebootste nmcli getest (test_aideck_wifi.py), niet op een echt deck, echte netwerkwissel of in een browser tijdens een vlucht.
+Bestand: gui/aideck_nc.py, gui/aideck_wifi.py, gui/server.py, web/decks.js, web/aideck.js, web/app.js, web/style.css
+
+#028 | Testopstelling accutests en motor 1 van drone C haperend | Status: open
+Omschrijving: Opstellingen: drone A = Light, buzzer en Flow deck; drone B = Flow deck en AI deck; drone C = Flow deck en Multi-ranger. Waarneming: bij drone C lijkt alleen motor 1 te haperen, de rest werkt goed; waarschijnlijk hardware (motor, connector of soldeer). Open punt: accutests (spanningsdip, accupercentage) per opstelling vergelijken, omdat extra decks en gewicht de stroom en de spanningsval veranderen. Gecontroleerd in de code (niets aangepast): de motortest (gui/drone_link.py motor_test) stuurt motorPowerSet.m1 t/m m4 aan, één voor één, en die nummering volgt de M1 t/m M4 van de Crazyflie; één motor apart aansturen kan in de app niet, alleen de hele reeks.
+Bestand: gui/drone_link.py

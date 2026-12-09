@@ -145,8 +145,10 @@ function buildCards() {
         <span class="pill" data-ref="pill">offline</span>
       </div>
       <div class="drone-meta">
-        <span data-ref="volt">– V</span>
+        <span data-ref="volt" class="nowrap">– V</span>
         <div class="batt"><i data-ref="batt" style="width:0"></i></div>
+        <span data-ref="pct" class="nowrap"></span>
+        <span data-ref="load" class="batt-load"></span>
         <span data-ref="link"></span>
       </div>
       <div class="checks" data-ref="checks"></div>
@@ -168,7 +170,7 @@ function buildCards() {
         </select>
       </div>`;
     const ref = k => el.querySelector(`[data-ref="${k}"]`);
-    const refs = { el, pill: ref('pill'), volt: ref('volt'), batt: ref('batt'), link: ref('link'), conn: ref('conn'), fail: ref('fail'), checks: ref('checks'), motors: ref('motors'), chips: ref('chips') };
+    const refs = { el, pill: ref('pill'), volt: ref('volt'), pct: ref('pct'), load: ref('load'), batt: ref('batt'), link: ref('link'), conn: ref('conn'), fail: ref('fail'), checks: ref('checks'), motors: ref('motors'), chips: ref('chips') };
     el.addEventListener('click', e => { if (!e.target.closest('button')) select(name); });
     refs.conn.addEventListener('click', () => {
       if (refs.conn.dataset.wait) return;          // tweede klik tijdens verbinden telt niet
@@ -267,8 +269,10 @@ function renderCard(name, t) {
   const live = LIVE.includes(t.status);
   const b = batteryView(name, t, live);
   const pct = b.pct;
-  c.volt.textContent = b.v ? `${b.v.toFixed(2)} V · ≈${Math.round(pct * 100)}%${b.load ? ' onder belasting' : ''}` : '– V';
-  c.volt.title = 'De spanning is de meting (gefilterd). Het percentage is een schatting uit de spanning in rust van de 1S LiPo ' +
+  c.volt.textContent = b.v ? `${b.v.toFixed(2)} V` : '– V';
+  c.pct.textContent = b.v ? `≈${Math.round(pct * 100)}%` : '';
+  c.load.textContent = b.v && b.load ? 'onder belasting' : '';
+  c.volt.title = c.pct.title = c.load.title = 'De spanning is de meting (gefilterd). Het percentage is een schatting uit de spanning in rust van de 1S LiPo ' +
     '(350 mAh). Tijdens het vliegen zakt de spanning door de belasting; het percentage daalt dan alleen langzaam ' +
     'en komt na de landing weer op de echte waarde. De waarschuwing gaat op de ruwe spanning.';
   const bad = (t.checks || []).filter(i => !i.ok);
