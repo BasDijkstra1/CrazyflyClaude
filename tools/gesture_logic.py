@@ -49,18 +49,23 @@ def _d(a, b, aspect):
     return math.hypot((a[0] - b[0]) * aspect, a[1] - b[1])
 
 
-def distance_label(size):
+def distance_label(size, close=None, far=None):
     """Grove afstand tot de camera uit de palmlengte: dichtbij, midden of ver. Geen echte meting."""
     if size is None:
         return None
-    return "dichtbij" if size >= CLOSE_SIZE else "ver" if size <= FAR_SIZE else "midden"
+    close = CLOSE_SIZE if close is None else close
+    far = FAR_SIZE if far is None else far
+    return "dichtbij" if size >= close else "ver" if size <= far else "midden"
 
 
-def classify(points, mirror=False, aspect=4 / 3):
+def classify(points, mirror=False, aspect=4 / 3, cfg=None):
     """
     Gebaar uit 21 punten. aspect is breedte / hoogte van het beeld, nodig omdat x en y elk over hun eigen as
-    van 0 tot 1 lopen. Geeft altijd een HandState; ongeldige of ontbrekende invoer geeft "none".
+    van 0 tot 1 lopen. cfg (dict) overschrijft drempels (FINGER_MARGIN, THUMB_OUT, THUMB_UP_RISE, CLOSE_SIZE,
+    FAR_SIZE), bijv. voor het deckbeeld; zonder cfg gelden de webcamwaarden hierboven. Geeft altijd een HandState; ongeldige of ontbrekende invoer geeft "none".
     """
+    c = cfg or {}
+    margin, t_out, t_rise = c.get("FINGER_MARGIN", FINGER_MARGIN), c.get("THUMB_OUT", THUMB_OUT), c.get("THUMB_UP_RISE", THUMB_UP_RISE)
     try:
         pts = [(float(p[0]), float(p[1])) for p in points]
     except (TypeError, ValueError, IndexError):
@@ -75,15 +80,15 @@ def classify(points, mirror=False, aspect=4 / 3):
 
     cx = sum(pts[i][0] for i in (0, 5, 9, 13, 17)) / 5
     cy = sum(pts[i][1] for i in (0, 5, 9, 13, 17)) / 5
-    state = HandState(UNKNOWN, round(cx, 3), round(cy, 3), round(palm, 3), distance_label(palm))   # palm in beeldhoogtes
+    state = HandState(UNKNOWN, round(cx, 3), round(cy, 3), round(palm, 3), distance_label(palm, c.get("CLOSE_SIZE"), c.get("FAR_SIZE")))   # palm in beeldhoogtes
 
     ext = {}
     for name, (mcp, pip, tip) in FINGERS.items():
-        ext[name] = _d(pts[tip], pts[WRIST], aspect) - _d(pts[pip], pts[WRIST], aspect) > FINGER_MARGIN * palm
-    thumb_out = _d(pts[THUMB_TIP], pts[17], aspect) / palm > THUMB_OUT
+        ext[name] = _d(pts[tip], pts[WRIST], aspect) - _d(pts[pip], pts[WRIST], aspect) > margin * palm
+    thumb_out = _d(pts[THUMB_TIP], pts[17], aspect) / palm > t_out
     dx = (pts[THUMB_TIP][0] - pts[THUMB_MCP][0]) * aspect
     dy = pts[THUMB_MCP][1] - pts[THUMB_TIP][1]      # y wijst omlaag: boven de knokkel is positief
-    thumb_up = thumb_out and dy / palm > THUMB_UP_RISE and abs(dy) > abs(dx)
+    thumb_up = thumb_out and dy / palm > t_rise and abs(dy) > abs(dx)
 
     others_curled = not (ext["middle"] or ext["ring"] or ext["pinky"])
     if all(ext.values()):

@@ -122,3 +122,7 @@ Bestand: gui/drone_link.py
 #029 | Handgebaren prototype (beta.7): echte test met webcam | Status: open
 Omschrijving: Logica getest met synthetische punten (45 tests). Nog niet getest: de probe met een echte webcam, het gebruik van de echte MediaPipe-versie op Ubuntu 24 / Python 3.12 (API gekozen uit de mediapipe 1.3.0 wheel: alleen Tasks HandLandmarker, geen solutions), het modelbestand hand_landmarker.task (Bas zet het zelf neer, zie README), en de afstelling van de drempels bovenin tools/gesture_logic.py met echte handen. Koppeling aan de drone is nog niet gebouwd (zie docs/GEBAREN_PLAN.md).
 Bestand: tools/gesture_probe.py, tools/gesture_logic.py, tools/test_gesture_logic.py
+
+#030 | Gebaren en gezichten via het AI-deckbeeld (beta.8): echte test | Status: open
+Omschrijving: Getest met een nagebootst deck (lokale socket) en synthetische punten (78 tests). Niet getest: het echte deck (59 beelden/s, UDP of TCP), MediaPipe op Ubuntu 24 met het grijze, vergrote beeld, het FaceDetector-modelbestand blaze_face_short_range.tflite (Bas zet het zelf neer, zie README), en de afstelling van het profiel aideck in tools/gesture_profiles.py (geschatte waarden). Let op: het deck laat een verbinding toe, dus de camera in de app moet uit staan.
+Bestand: tools/gesture_probe.py, tools/gesture_sources.py, tools/gesture_profiles.py, tools/face_logic.py, tools/gesture_logic.py

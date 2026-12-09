@@ -569,3 +569,24 @@ python tools/test_gesture_logic.py         # tests, zonder camera
 Bijvoorbeeld: `mkdir -p tools/models && wget -O tools/models/hand_landmarker.task <de URL hierboven>`
 
 Meldingen: geen rechten op `/dev/video0` (voeg jezelf toe aan de groep `video`), camera in gebruik (sluit browser of Zoom), geen scherm (gebruik `--headless`).
+
+### Gebaren: beeld van het AI deck en gezichten (beta)
+
+Hetzelfde script leest ook het deckbeeld (`--bron aideck`, standaard `--host 192.168.4.1 --poort 5000`) en kan gezichten opmerken (`--gezichten`: alleen dát er een gezicht is, met positie en grootte; geen herkenning van personen, niets wordt opgeslagen). Het deck laat **maar één verbinding tegelijk** toe: zet de camera in de app uit (knop Uit) en sluit andere kijkers. De pc moet zelf op de wifi van het deck zitten (`aideck-nanocockpit`); dit script wisselt geen wifi. Beperkingen: `docs/GEBAREN_PLAN.md`.
+
+**Extra modelbestand voor gezichten (zelf neerzetten, niets wordt automatisch gedownload):**
+
+- Bestand: `blaze_face_short_range.tflite` (klein, ongeveer 0,2 MB)
+- Van: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite
+- Naar: `tools/models/blaze_face_short_range.tflite` (of `--face-model pad`)
+
+Starten met de drone aan en de pc op het deck-wifi:
+
+```
+source .venv-gebaren/bin/activate
+python tools/gesture_probe.py --bron aideck                       # gebaren, met venster
+python tools/gesture_probe.py --bron aideck --gezichten --headless
+python tools/gesture_probe.py --bron aideck --vergroting 3 --drempel FINGER_MARGIN=0.2
+```
+
+De deckdrempels staan apart in `tools/gesture_profiles.py` (profiel `aideck`), zodat de webcamwaarden gelijk blijven.

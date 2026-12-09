@@ -30,3 +30,20 @@ De firmware stopt de motoren als er te lang geen setpoint binnenkomt (de command
 - Een gebaar telt pas na ~0,4 s stabiel (debouncing, al gebouwd). Voor opstijgen en landen eventueel langer (~1 s).
 - Alle waarden gaan door de bestaande grenzen (MAX_SPEED, MAX_HEIGHT, kamergrenzen).
 - Volgorde voor later: (1) probe op de pc afstellen, (2) alleen in de simulator koppelen, (3) echte drone met vangnet en een mens bij de noodstop.
+
+## Het beeld van het AI deck (beta.8): beperkingen
+`tools/gesture_probe.py --bron aideck` leest het deckbeeld met dezelfde ontvanger als de app. Het beeld is 320x320, grijs, ~59 beelden per seconde, en wordt voor MediaPipe naar drie kanalen omgezet en 2x vergroot (`--vergroting`).
+
+- **Afstand:** de hand moet dichtbij zijn (grofweg 0,3 tot 1 m). Het beeld is klein en de lens is een groothoek: een hand op 2 m beslaat maar enkele tientallen pixels, de punten worden dan onbetrouwbaar. Vergroten voegt geen detail toe.
+- **Licht:** de sensor is klein en ruist snel bij weinig licht of tegenlicht; binnen met goed licht werkt het. Vliegen met bewegingsonscherpte maakt het slechter.
+- **Grijs:** geen kleur, dus geen hulp van huidskleur; MediaPipe is op kleur getraind en presteert op grijs en vergroot iets slechter. Daarom een eigen profiel `aideck` in `tools/gesture_profiles.py` met ruimere marges (nog niet afgesteld met een echt deck).
+- **Camera kijkt naar voren:** niet naar de gebruiker. De gebruiker moet voor de drone staan, en het beeld wordt niet gespiegeld; "links" en "rechts" zijn die van de drone (kijkrichting), niet die van de gebruiker die ernaar kijkt. Een kantelende of draaiende drone draait het beeld mee.
+- **Snelheid:** MediaPipe haalt waarschijnlijk minder dan 59 beelden per seconde; de probe slaat oudere beelden over en toont de echte snelheid. Pas `--frames` aan (bijv. 20) voor ~0,4 s.
+- **Eén client:** het deck praat met één verbinding tegelijk (camera in de app uit), en de pc zit op het wifi van het deck, zonder internet.
+- **Gezichten:** alleen opmerken dat er een gezicht is (positie en grootte), geen herkenning, niets wordt opgeslagen.
+
+### Voorstel voor een vervolgstap (nog niet bouwen)
+1. Eerst met een stilstaande drone op tafel meten: afstand, licht en herkenningspercentage per gebaar, en de drempels in `gesture_profiles.py` afstellen (`--drempel` om snel te proberen).
+2. Mogelijk een vaste regio of kleinere afstand-eis ("houd je hand binnen een kader") tonen, en de handgrootte gebruiken als afstandscontrole (te ver: geen gebaar).
+3. Daarna alleen in de simulator koppelen (gebaar naar commando, zie tabel hierboven), met gezicht-aanwezig als extra veiligheid (bijv. alleen reageren als er een gezicht zichtbaar is, en landen als dat 1 s ontbreekt).
+4. Pas dan de echte drone, met landen bij elke foutsituatie en een mens bij de noodstop.
