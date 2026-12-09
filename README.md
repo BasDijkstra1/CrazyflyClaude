@@ -600,3 +600,15 @@ De deckdrempels staan apart in `tools/gesture_profiles.py` (profiel `aideck`), z
 - Ontbreekt `.venv-gebaren`, mediapipe of een modelbestand, dan staat in het paneel wat er ontbreekt en werkt de app gewoon door. Een fout of crash van het proces stopt alleen de herkenning. Ontbreekt alleen het gezichtsmodel, dan werken de gebaren en staat "gezichten uit" in de regel.
 - Het proces stopt bij Camera uit, bij Herkenning uit, bij het stoppen van de app, en als de app niet meer bereikbaar is (geen weesproces). Controleren op de pc: `pgrep -af gesture_worker` mag daarna niets tonen.
 - In scripts: `cf_script.camera.get_gesture()` geeft `"open_hand"`, `"fist"`, `"thumb_up"`, `"point_left"`, `"point_right"`, `"point_up"`, `"point_down"` of `"unknown"`, en `None` bij geen hand of als de herkenning uit staat. `cf_script.camera.face_present()` geeft `True` of `False`. De herkenning moet dan aan staan. Voorbeeld: `17_gebaar_lezen.py`.
+
+### Vliegen op handgebaren (beta, script 18)
+
+**BETA.** Voorbeeldscript `standaard_scripts/18_vliegen_op_gebaren.py` (niveau normaal). Het gebruikt `camera.get_gesture()`-herkenning uit de vorige sectie en alleen de bestaande aansturing van scripts: cflib `MotionCommander` (`start_linear_motion`, `stop`, opstijgen en landen via het `with`-blok), met arming zoals de andere vliegscripts. Geen eigen setpoints.
+
+- **DROOG = True (standaard):** het script print alleen wat het zou doen ("zou nu naar links bewegen"). Zet DROOG op False om echt te vliegen, buiten, met de noodstop binnen bereik.
+- **Start:** herkenning aan en beeld aanwezig, anders stopt het met een duidelijke melding. Dan 5 s aftellen en opstijgen naar HOOGTE (0,5 m).
+- **Gebaren:** open hand = hoveren, vuist = landen en stoppen, wijzen links/rechts = zijwaarts (links en rechts van de drone), wijzen omhoog/omlaag = hoger/lager. Geen vooruit of achteruit. Elke stap duurt STAP (0,5 s) en wordt herhaald zolang het gebaar blijft, hoogstens MAX_STUK (3 s) aan een stuk; daarna hoveren tot een ander gebaar.
+- **Veiligheid:** snelheid nooit boven 0,3 m/s, hoogte tussen 0,2 en 1,2 m (instelbaar binnen die grens), vliegtijd MAX_TIJD (90 s). Geen hand 2 s: hoveren; 6 s: landen. Herkenning stopt of beeld ververst niet meer (ongeveer 4 s): landen. Elke fout: landen.
+- **Stop en Noodstop in de app:** Stop stuurt Ctrl+C naar het script, het `with`-blok landt de drone, en na ongeveer 2 s wordt het script hard gedood (de firmware zet de motoren dan zelf uit als er geen commando's meer komen). Noodstop doodt het script meteen en zet de motoren uit. Dat is gelezen in `gui/scripts.py`, niet met een echte drone geprobeerd.
+- **Instellingen bovenin het script:** DROOG, DRONE, HOOGTE, HOOGTE_MIN, HOOGTE_MAX, SNELHEID, STAP, MAX_STUK, MAX_TIJD, GEEN_HAND_HOVER, GEEN_HAND_LAND, VERLIES_LAND.
+- Tests: `python test_gebaar_vliegen.py` (nagemaakte gebaren en klok, geen drone).

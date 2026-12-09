@@ -134,3 +134,7 @@ Bestand: web/scripts.js, gui/scripts.py, config.py
 #032 | Herkenning in de app (beta.9): echte test | Status: open
 Omschrijving: Getest met een nagebootst proces en een nepserver (test_gebaren_app.py, 33 tests). Niet getest: de echte worker met mediapipe op Ubuntu 24, beelden van een echt deck, de kaders en de tekstregel in de browser, en of het proces na Camera uit en na stoppen van de service echt weg is (pgrep -af gesture_worker). Modelbestanden zet Bas zelf neer (zie README).
 Bestand: gui/gesture.py, gui/server.py, tools/gesture_worker.py, web/aideck.js, web/index.html, web/style.css, cf_script.py
+
+#033 | Vliegen op handgebaren (script 18, beta.10): echte test | Status: open
+Omschrijving: Alleen getest met nagemaakte gebaren en klok (test_gebaar_vliegen.py) en droog. Niet getest: echt vliegen, de hoogteschatting (uit snelheid x tijd, niet gemeten), of Stop (Ctrl+C, daarna hard doden na ~2 s) de landing afmaakt, Noodstop, en de afstelling van snelheid en stapgrootte. Eerst DROOG=True met een drone op tafel, dan buiten met de noodstop binnen bereik.
+Bestand: standaard_scripts/18_vliegen_op_gebaren.py, test_gebaar_vliegen.py
