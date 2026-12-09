@@ -73,6 +73,7 @@ def main():
     ap.add_argument("--face-model", default=DEFAULT_FACE_MODEL, help="pad naar blaze_face_short_range.tflite")
     ap.add_argument("--camera", type=int, default=0, help="cameranummer van de webcam (0 is /dev/video0)")
     ap.add_argument("--kalibreer", action="store_true", help="begeleide meting: per gebaar aftellen en ~3 s meten, daarna tabellen en een VOORSTEL voor drempels (alleen tekst, niets opgeslagen of toegepast)")
+    ap.add_argument("--wacht", type=float, default=1.0, help="bij --kalibreer: seconden wachten na het aftellen voor de meting begint (standaard 1)")
     ap.add_argument("--debug", action="store_true", help="ook de ruwe waarden per vinger in de terminal (in het venster staan ze altijd)")
     ap.add_argument("--headless", action="store_true", help="geen venster, alleen tekst in de terminal")
     ap.add_argument("--frames", type=int, default=6, help="beelden achter elkaar gelijk voor een gebaar telt (6 is ongeveer 0,4 s bij 15 beelden/s; bij het deck met veel beelden/s mag het hoger, bijv. 20)")
@@ -113,7 +114,7 @@ def main():
     show = not args.headless
     deb, face_trk, fps = g.Debouncer(args.frames), fl.FaceTracker(args.frames), fl.FpsCounter()
     memo = {}
-    guided, gmsg, last_gmsg = (cal.Guided() if args.kalibreer else None), "", None
+    guided, gmsg, last_gmsg = (cal.Guided(settle=args.wacht, mirror=deck) if args.kalibreer else None), "", None
     last_text, t0 = None, time.monotonic()
     print(f"Gestart met bron {args.bron}" + (f" ({args.host}:{args.poort}, vergroting {scale:g}x)" if deck else "") +
           ". Stoppen met Ctrl+C" + (" of q/Esc in het venster." if show else "."))
@@ -135,10 +136,7 @@ def main():
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             res = hands.detect_for_video(image, ts)
             pts = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else None
-            if not pts:
-                memo.clear()
-            st = g.classify(pts, aspect=w / h, cfg=cfg, memo=memo) if pts else g.HandState()
-            stable = deb.update(st.gesture)
+            st, stable = g.step(pts, w / h, cfg, memo, deb)       # dezelfde stap als de probe (tools/gesture_probe.py)
             fstate, fstable = fl.FaceState(), False
             if faces is not None:
                 det = faces.detect_for_video(image, ts)

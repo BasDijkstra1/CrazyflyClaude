@@ -149,10 +149,7 @@ def main():
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             res = hands.detect_for_video(image, ts)
             pts = [(p.x, p.y) for p in res.hand_landmarks[0]] if res.hand_landmarks else None
-            if not pts:
-                memo.clear()
-            st = g.classify(pts, aspect=w / h, cfg=cfg, memo=memo) if pts else g.HandState()
-            stable = deb.update(st.gesture)
+            st, stable = g.step(pts, w / h, cfg, memo, deb)       # dezelfde stap als de probe (tools/gesture_probe.py)
             fstate, fbox = fl.FaceState(), None
             if faces is not None:
                 det = faces.detect_for_video(image, ts)

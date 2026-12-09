@@ -126,6 +126,7 @@ export function initAideck() {
         `aan > ${m.margin.toFixed(2)}, uit < ${m.margin_off.toFixed(2)}`,
         `vingers: ${r.hand.fingers}, duim: ${m.thumb_ratio.toFixed(2)} (${r.hand.thumb_out ? 'uit' : 'in'}, uit > ${m.thumb_out_at.toFixed(2)})`,
         `wijsvinger hoek: ${m.index_angle.toFixed(0)} graden (90 = omhoog)`,
+        `nu: ${r.hand.gesture_now}, stabiel (wat het script krijgt): ${r.gesture}, beelden/s: ${r.fps}`,
       ].join('\n');
     }
     const sLine = $('sc-gest-line'), sDbg = $('sc-gest-debug'), sWrap = $('sc-gest-debug-wrap'), sBoxes = $('sc-gest-boxes');

@@ -33,8 +33,8 @@ NAMES_NL = {
 # Alle drempels staan hier. Afstanden zijn gedeeld door de lengte van de handpalm (pols tot middelvinger-knokkel).
 FINGER_MARGIN = 0.10      # een vinger is gestrekt als zijn top zoveel palm verder van de pols zit dan zijn eerste kootje
 THUMB_OUT = 0.85          # duim is "uit" als zijn top zo ver van de knokkel van de pink zit
-THUMB_UP_RISE = 0.65      # en bij duim omhoog (of omlaag) moet de top zoveel palm boven (onder) zijn knokkel staan
-THUMB_OUT_VERT = 0.80      # bij duim omhoog/omlaag telt de duim als uit vanaf deze fractie van THUMB_OUT
+THUMB_LEN = 0.68          # duimgebaar: vier vingers gebogen en duimlengte (ratio) boven dit = duim omhoog/omlaag/onbekend, anders vuist
+THUMB_UP_RISE = 0.65      # duimhoogte (in palmlengtes) boven +dit = duim omhoog, onder -dit = duim omlaag, ertussen onbekend
 FINGER_HYST = 0.05        # hysterese: een gestrekte vinger blijft gestrekt tot hij FINGER_MARGIN - dit onderschrijdt
 THUMB_HYST = 0.10         # idem voor de duim (THUMB_OUT - dit)
 ONE_ANGLE = 25.0          # graden: wijsvinger zo dicht bij verticaal omhoog is "1 vinger"
@@ -74,7 +74,7 @@ def distance_label(size, close=None, far=None):
 def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
     """
     Gebaar uit 21 punten. aspect is breedte / hoogte van het beeld, nodig omdat x en y elk over hun eigen as
-    van 0 tot 1 lopen. cfg (dict) overschrijft drempels (FINGER_MARGIN, THUMB_OUT, THUMB_UP_RISE, THUMB_OUT_VERT, CLOSE_SIZE,
+    van 0 tot 1 lopen. cfg (dict) overschrijft drempels (FINGER_MARGIN, THUMB_OUT, THUMB_LEN, THUMB_UP_RISE, CLOSE_SIZE,
     FAR_SIZE, FINGER_HYST, THUMB_HYST, ONE_ANGLE, SIDE_ANGLE, DOWN_ANGLE), bijv. voor het deckbeeld; memo (een dict die de
     aanroeper bewaart tussen beelden) geeft hysterese op de vingers; wis hem als er geen hand is; zonder cfg gelden de webcamwaarden hierboven. Geeft altijd een HandState; ongeldige of ontbrekende invoer geeft "none".
     """
@@ -109,8 +109,6 @@ def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
     memo["thumb"] = thumb_out
     dx = (pts[THUMB_TIP][0] - pts[THUMB_MCP][0]) * aspect
     dy = pts[THUMB_MCP][1] - pts[THUMB_TIP][1]      # y wijst omlaag: boven de knokkel is positief
-    # duim omhoog/omlaag: de duim hoeft niet zo ver uit te staan als bij een open hand (THUMB_OUT_VERT), hij moet vooral loodrecht staan
-    vertical = ratio > t_out * c.get("THUMB_OUT_VERT", THUMB_OUT_VERT) and abs(dy) > abs(dx)
     n = sum(ext.values())
     pattern = (ext["index"], ext["middle"], ext["ring"], ext["pinky"])
     state.fingers, state.thumb_out = n, thumb_out
@@ -141,10 +139,10 @@ def classify(points, mirror=False, aspect=4 / 3, cfg=None, memo=None):
         elif abs(ang + 90) <= c.get("DOWN_ANGLE", DOWN_ANGLE):
             state.gesture = POINT_DOWN
     elif n == 0:
-        if vertical and dy / palm > t_rise:
-            state.gesture = THUMB_UP
-        elif vertical and dy / palm < -t_rise:
-            state.gesture = THUMB_DOWN
+        # de duimlengte scheidt een duimgebaar van een vuist (duim tegen de vingers is kort); de hoogte bepaalt omhoog of omlaag
+        if ratio > c.get("THUMB_LEN", THUMB_LEN):
+            rise = dy / palm
+            state.gesture = THUMB_UP if rise > t_rise else THUMB_DOWN if rise < -t_rise else UNKNOWN
         else:
             state.gesture = FIST
     return state
@@ -174,6 +172,17 @@ class Debouncer:
             if self.frames <= 1:
                 self.current, self._cand, self._count = gesture, None, 0
         return self.current
+
+
+def step(pts, aspect, cfg, memo, deb):
+    """Eén beeld van punten (of None) -> (HandState, stabiel gebaar). Gedeeld door de probe en de worker van de app,
+    zodat beide voor dezelfde hand dezelfde naam geven."""
+    if not pts:
+        memo.clear()
+        st = HandState()
+    else:
+        st = classify(pts, aspect=aspect, cfg=cfg, memo=memo)
+    return st, deb.update(st.gesture)
 
 
 def debug_text(state):

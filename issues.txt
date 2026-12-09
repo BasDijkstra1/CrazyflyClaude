@@ -150,3 +150,11 @@ Bestand: gui/scripts.py, tools/gesture_logic.py, tools/gesture_profiles.py, web/
 #036 | Meetstand, duim omhoog en gebaren in het Scripts-tabblad (beta.13) | Status: open
 Omschrijving: Meetstand gebouwd (--kalibreer) zodat de echte waarden voor 1 tot 4 vingers en de duim te meten zijn. Duim omhoog: oorzaak uit de logica waarschijnlijk een te hoge drempel voor de duimhoogte; verlaagd, maar niet met een echte hand bevestigd. Bas draait de meetstand op webcam en deck en plakt het overzicht. Daarna de drempels in tools/gesture_profiles.py bijstellen. Het Scripts-tabblad toont de herkenning bij het camerabeeld; niet in een browser bekeken.
 Bestand: tools/gesture_calibrate.py, tools/gesture_probe.py, tools/gesture_logic.py, tools/gesture_profiles.py, web/aideck.js, web/index.html, web/scripts.js
+
+#037 | Duimgebaren op duimlengte (beta.14) | Status: open
+Omschrijving: Herschreven met deck-meetwaarden (THUMB_LEN 0,95, THUMB_UP_RISE 0,20). Nog te bevestigen op een echte hand; webcamwaarden nog niet gemeten.
+Bestand: tools/gesture_logic.py, tools/gesture_profiles.py, tools/gesture_calibrate.py
+
+#038 | Vingers in de app (beta.15) | Status: open
+Omschrijving: Geen codeverschil gevonden tussen probe en worker; gedeelde stap toegevoegd, debugregel nu/stabiel. Bas herstart de service en meldt de debugregel als 1 tot 4 vingers in de app of script 18 nog niet werken. Meetstand aangepast (gespiegeld, wachten, verspringen).
+Bestand: tools/gesture_worker.py, tools/gesture_probe.py, tools/gesture_calibrate.py, web/aideck.js

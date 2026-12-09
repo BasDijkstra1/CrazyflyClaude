@@ -639,3 +639,13 @@ Duim omhoog (beta.13): de duim is ongeveer een handlengte lang, dus een duim die
 ### Gebaren in het Scripts-tabblad (beta.13)
 
 Bij een draaiend script toont het camerabeeld in het Scripts-tabblad nu ook het kader om hand en gezicht, de gebaarnaam, het aantal vingers, de uitklapbare debugregel en een regel "Script:" met de laatste regel die het script print (script 18 logt elk gezien gebaar en elke actie). Het gebruikt dezelfde statusopvraag als het paneel in de 3D-weergave, dus er komt geen extra belasting op het beeld bij. Staat de herkenning uit, dan staat er dat die aan moet (knop "Herkenning" bij het camerapaneel in de 3D-weergave).
+
+### Duimgebaren op duimlengte (beta.14)
+
+Gemeten op het deck: de duimhoogte alleen scheidt duim omhoog/omlaag niet van een vuist, de duimlengte wel (vuist max 0,66, duim omhoog min 1,11). Nu geldt: vier vingers gebogen en duimlengte boven `THUMB_LEN` (deck 0,95) is een duimgebaar; hoogte boven +`THUMB_UP_RISE` (deck 0,20) is omhoog, onder -0,20 omlaag, ertussen "onbekend" (geen vuist). Een korte duim tegen de vingers blijft een vuist. Open hand, 4 vingers en wijzen zijn niet veranderd. Webcam: `THUMB_LEN` 0,68 en `THUMB_UP_RISE` 0,65 (zelfde gedrag als voorheen; de webcammeting was niet bruikbaar). Nieuw: een lange duim opzij met vier gebogen vingers is nu "onbekend" in plaats van vuist. De meetstand stelt `THUMB_LEN` en `THUMB_UP_RISE` voor op basis van lengte en hoogte.
+
+### Meetstand en vingers in de app (beta.15)
+
+Bij `--kalibreer --bron aideck` staat bij wijzen links/rechts "(vanuit jouw kant; het deck ziet dit gespiegeld)": het deckbeeld is niet gespiegeld, dus de omgekeerde uitkomst is daar de verwachting en telt als goed. Script 18 is niet aangepast. Na het aftellen wacht de meting `--wacht` seconden (standaard 1) en beelden waarin de hand sterk verspringt of niet in beeld is tellen niet mee.
+
+Vingers werken in de probe maar niet in de app: ik heb in de code geen verschil gevonden. Worker en probe halen dezelfde pixels (`decode_frame`), gebruiken hetzelfde deckprofiel, dezelfde vergroting en conversie, en nu ook dezelfde stap (`gesture_logic.step`). Het aantal vingers gaat mee naar het paneel; script 18 gebruikt `one_finger` tot `four_fingers` goed gespeld. Controleer dus eerst: (1) herstart de service (`systemctl restart crazyfly-coding`) zodat de nieuwe code en drempels draaien, (2) klap in het paneel "Vingers (debug)" open: de regel `nu: ..., stabiel: ...` laat zien of het gebaar wel herkend maar niet stabiel wordt (de app wacht 8 opeenvolgende beelden). Meld die regel als het nog niet werkt.

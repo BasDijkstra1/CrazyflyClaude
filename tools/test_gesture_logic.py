@@ -81,7 +81,7 @@ check("open hand", gesture(hand((1, 1, 1, 1), "side")) == g.OPEN)
 check("4 vingers: duim tegen de hand", gesture(hand((1, 1, 1, 1), "in")) == g.FOUR)
 check("vuist", gesture(hand((0, 0, 0, 0), "in")) == g.FIST)
 check("duim omhoog", gesture(hand((0, 0, 0, 0), "up")) == g.THUMB_UP)
-check("vuist met duim opzij is geen duim omhoog", gesture(hand((0, 0, 0, 0), "side")) == g.FIST)
+check("vingers gebogen en duim opzij (lang, niet omhoog of omlaag) is onbekend, geen duimgebaar en geen vuist", gesture(hand((0, 0, 0, 0), "side")) == g.UNKNOWN)
 check("1 vinger omhoog", gesture(hand((1, 0, 0, 0), "in")) == g.ONE)
 check("wijzen omlaag", gesture(hand((1, 0, 0, 0), "in", point=(0, 1))) == g.POINT_DOWN)
 check("wijzen naar rechts", gesture(hand((1, 0, 0, 0), "in", point=(1, 0))) == g.POINT_RIGHT)
@@ -195,7 +195,7 @@ NL = chr(10)
 cases = {g.OPEN: ((1, 1, 1, 1), "side", None), g.FIST: ((0, 0, 0, 0), "in", None), g.ONE: ((1, 0, 0, 0), "in", None), g.TWO: ((1, 1, 0, 0), "in", None),
          g.THREE: ((1, 1, 1, 0), "in", None), g.FOUR: ((1, 1, 1, 1), "in", None), g.THUMB_UP: ((0, 0, 0, 0), "up", None),
          g.THUMB_DOWN: ((0, 0, 0, 0), "down", None), g.POINT_LEFT: ((1, 0, 0, 0), "in", (-1, 0)), g.POINT_RIGHT: ((1, 0, 0, 0), "in", (1, 0))}
-gu = C.Guided(countdown=1, measure=1)
+gu = C.Guided(countdown=1, measure=1, settle=0)
 t, memo, texts = 0.0, {}, set()
 while not gu.done and t < 100:
     f, th, p = cases[gu.steps[gu.i][0]]
@@ -204,13 +204,13 @@ while not gu.done and t < 100:
 out = NL.join(gu.pop_output())
 check("meetstand loopt alle 10 stappen af", gu.done and out.count("== Stap") == 10)
 check("de meetstand vraagt per gebaar om het gebaar (aftellen en meten)", any(x.startswith("Toon straks") for x in texts) and any(x.startswith("MEET") for x in texts))
-check("per gebaar min, mediaan, max en hoe vaak herkend", "mediaan" in out and "herkend als gevraagd: " in out and "100%" in out)
+check("per gebaar min, mediaan, max en hoe vaak herkend", "mediaan" in out and "herkend als verwacht: " in out and "100%" in out)
 check("overzichtstabel en voorstel aanwezig", "== Overzicht" in out and "== Voorstel" in out and "THUMB_UP_RISE=" in out and "FINGER_MARGIN=" in out)
 check("het voorstel wordt nergens toegepast", g.FINGER_MARGIN == 0.10)
-gu2 = C.Guided(steps=C.STEPS[:1], countdown=0.5, measure=0.5)
+gu2 = C.Guided(steps=C.STEPS[:1], countdown=0.5, measure=0.5, settle=0)
 gu2.update(0.0, None); gu2.update(0.6, None); gu2.update(1.2, None)
 check("geen hand gezien: duidelijke melding, geen crash", gu2.done and "geen hand gezien" in NL.join(gu2.pop_output()))
-gu3 = C.Guided(steps=C.STEPS[:1], countdown=0.0, measure=1.0)
+gu3 = C.Guided(steps=C.STEPS[:1], countdown=0.0, measure=1.0, settle=0)
 hs = g.classify(hand((1, 1, 1, 1), "side"))
 for i in range(5):
     gu3.update(i * 0.1, hs if i != 2 else g.classify(hand((0, 0, 0, 0)))) 
@@ -219,6 +219,82 @@ check("verkeerd herkende beelden worden genoemd (anders: ...)", "anders: vuist 1
 src = open(os.path.join(os.path.dirname(__file__), "gesture_probe.py"), encoding="utf-8").read()
 check("de probe kent --kalibreer", "--kalibreer" in src and "cal.Guided" in src)
 check("de meetstand slaat niets op (geen open/write in het bestand)", "open(" not in open(os.path.join(os.path.dirname(__file__), "gesture_calibrate.py"), encoding="utf-8").read())
+
+print("Duimgebaren met de deck-meetwaarden")
+DECK = P.PROFILES["aideck"]
+
+
+def thumb_hand(ratio, rise, fingers=(0, 0, 0, 0)):
+    """Hand met vier vingers volgens `fingers` en een duim met precies deze duimlengte (ratio) en duimhoogte (rise, in palmlengtes)."""
+    base = hand(fingers, "in")
+    pts = [list(p) for p in base]
+    palm = math.hypot((pts[0][0] - pts[9][0]) * 4 / 3, pts[0][1] - pts[9][1])
+    lo, hi = 0.0, 3.0                       # bisectie op de zijwaartse uitwijking tot de ratio klopt (hoogte ligt vast)
+    for _ in range(60):
+        dx = (lo + hi) / 2
+        tip = [pts[2][0] + dx * palm * 3 / 4, pts[2][1] - rise * palm]
+        pts[4] = tip
+        r = math.hypot((tip[0] - pts[17][0]) * 4 / 3, tip[1] - pts[17][1]) / palm
+        lo, hi = (dx, hi) if r < ratio else (lo, dx)
+    return [tuple(p) for p in pts]
+
+
+def dg(ratio, rise, fingers=(0, 0, 0, 0)):
+    return g.classify(thumb_hand(ratio, rise, fingers), cfg=DECK).gesture
+
+
+check("meetwaarden vuist (lengte 0,57, hoogte +0,40) is vuist", dg(0.57, 0.40) == g.FIST)
+check("vuist randgevallen: lengte 0,52 en 0,66, hoogte +0,37 en +0,46", all(dg(l, h) == g.FIST for l in (0.52, 0.66) for h in (0.37, 0.46)))
+check("duim omhoog (lengte 1,28, hoogte +0,48)", dg(1.28, 0.48) == g.THUMB_UP)
+check("duim omhoog randgevallen: lengte 1,11 en 1,38, hoogte +0,33 en +0,54", all(dg(l, h) == g.THUMB_UP for l in (1.11, 1.38) for h in (0.33, 0.54)))
+check("duim omlaag (lengte 1,54, hoogte -0,51)", dg(1.54, -0.51) == g.THUMB_DOWN)
+check("duim omlaag randgevallen: lengte 1,48 en 1,60, hoogte -0,47 en -0,55", all(dg(l, h) == g.THUMB_DOWN for l in (1.48, 1.60) for h in (-0.47, -0.55)))
+check("lange duim op ongeveer gelijke hoogte (0,0) is een onbekend duimgebaar, geen vuist", dg(1.3, 0.0) == g.UNKNOWN and dg(1.3, 0.15) == g.UNKNOWN and dg(1.3, -0.15) == g.UNKNOWN)
+check("korte duim met hoogte -0,1 blijft vuist (duim tegen de vingers)", dg(0.57, -0.1) == g.FIST)
+check("open hand (vier vingers gestrekt, duimlengte 1,51) blijft open hand", dg(1.51, 0.1, (1, 1, 1, 1)) == g.OPEN)
+check("4 vingers met duim tegen de hand (duimlengte 0,20) blijft 4 vingers", dg(0.20, 0.1, (1, 1, 1, 1)) == g.FOUR)
+check("wijzen (1 vinger, duimlengte 0,47) blijft 1 vinger, ook met lange duim blijft het 1 vinger", dg(0.47, 0.1, (1, 0, 0, 0)) == g.ONE and dg(1.3, 0.5, (1, 0, 0, 0)) == g.ONE)
+check("webcam: duimgebaar met dezelfde logica, drempels apart (THUMB_LEN 0,68)", g.classify(hand((0, 0, 0, 0), "up"), cfg=P.PROFILES["webcam"]).gesture == g.THUMB_UP and P.PROFILES["webcam"]["THUMB_LEN"] == 0.68)
+
+print("Meetstand: wachten, verspringen, gespiegeld")
+one = C.STEPS[:1]
+gs = C.Guided(steps=one, countdown=0.0, measure=1.0, settle=1.0)
+hs = g.classify(hand((1, 1, 1, 1), "side"))
+msgs = [gs.update(i * 0.25, hs) for i in range(9)]
+check("na het aftellen eerst wachten (Houd vast), dan meten", msgs[0].startswith("Houd vast") and msgs[4].startswith("MEET"))
+gs.update(2.5, None)
+check("beelden tijdens het wachten tellen niet mee (4 van 4 beelden in de meting)", gs.data[g.OPEN]["frames"] <= 5 and len(gs.data[g.OPEN]["samples"]) == gs.data[g.OPEN]["frames"])
+def at(x):
+    st = g.classify(hand((1, 1, 1, 1), "side", cx=x)); return st
+gj = C.Guided(steps=one, countdown=0.0, measure=1.0, settle=0.0)
+for i, x in enumerate((0.3, 0.3, 0.8, 0.8, 0.8)):
+    gj.update(i * 0.1, at(x))
+check("een hand die sterk verspringt telt niet mee", gj.data[g.OPEN]["skipped"] == 1 and len(gj.data[g.OPEN]["samples"]) == 4)
+gj.update(1.5, None)
+check("de overgeslagen beelden staan in de tabel", "1 overgeslagen" in NL.join(gj.pop_output()))
+steps2 = [s for s in C.STEPS if s[0] in (g.POINT_LEFT, g.POINT_RIGHT)]
+gm = C.Guided(steps=steps2, countdown=0.0, measure=0.5, settle=0.0, mirror=True)
+right_hand = g.classify(hand((1, 0, 0, 0), "in", point=(1, 0)))
+left_hand = g.classify(hand((1, 0, 0, 0), "in", point=(-1, 0)))
+t = 0.0
+while not gm.done and t < 20:
+    gm.update(t, right_hand if gm.steps[gm.i][0] == g.POINT_LEFT else left_hand); t += 0.1
+out = NL.join(gm.pop_output())
+check("deck: vraag bij wijzen noemt dat het gespiegeld is", "vanuit jouw kant; het deck ziet dit gespiegeld" in out)
+check("deck: omgedraaide uitkomst is verwacht (100%), geen fout", "gespiegeld, dus dit is goed" in out and out.count("100%") >= 2 and "(0%)" not in out, out[:400])
+gn = C.Guided(steps=steps2, countdown=0.0, measure=0.5, settle=0.0, mirror=False)
+check("webcam: geen gespiegelde tekst", "gespiegeld" not in gn._label(steps2[0]))
+check("worker en probe delen de stap (g.step) en geven voor dezelfde hand dezelfde naam",
+      all(g.step(hand(f, th), 4 / 3, P.PROFILES["aideck"], {}, g.Debouncer(1))[1] == g.classify(hand(f, th), cfg=P.PROFILES["aideck"]).gesture
+          for f, th in (((1, 0, 0, 0), "in"), ((1, 1, 0, 0), "in"), ((1, 1, 1, 0), "in"), ((1, 1, 1, 1), "in"))))
+here = os.path.dirname(__file__)
+wsrc = open(os.path.join(here, "gesture_worker.py"), encoding="utf-8").read()
+psrc = open(os.path.join(here, "gesture_probe.py"), encoding="utf-8").read()
+check("zowel worker als probe gebruiken g.step met het deckprofiel", "g.step(" in wsrc and "g.step(" in psrc and 'PROFILES["aideck"]' in wsrc)
+for key in ("one_finger", "two_fingers", "three_fingers", "four_fingers"):
+    sc = open(os.path.join(here, "..", "standaard_scripts", "18_vliegen_op_gebaren.py"), encoding="utf-8").read()
+    check(f"script 18 gebruikt de naam {key}", f'"{key}"' in sc and key in (g.ONE, g.TWO, g.THREE, g.FOUR))
+res = __import__("gesture_worker").build_result(g.TWO, g.classify(hand((1, 1, 0, 0), "in")), [0, 0, 1, 1], False, False, None, None, 10, 640, 640) if False else None
 
 print("Grenzen")
 check("schuin 20 graden naast omhoog is nog 1 vinger", gesture(hand((1, 0, 0, 0), "in", point=rot(20))) == g.ONE)
