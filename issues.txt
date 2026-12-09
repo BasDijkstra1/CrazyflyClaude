@@ -118,3 +118,7 @@ Bestand: gui/aideck_nc.py, gui/aideck_wifi.py, gui/server.py, web/decks.js, web/
 #028 | Testopstelling accutests en motor 1 van drone C haperend | Status: open
 Omschrijving: Opstellingen: drone A = Light, buzzer en Flow deck; drone B = Flow deck en AI deck; drone C = Flow deck en Multi-ranger. Waarneming: bij drone C lijkt alleen motor 1 te haperen, de rest werkt goed; waarschijnlijk hardware (motor, connector of soldeer). Open punt: accutests (spanningsdip, accupercentage) per opstelling vergelijken, omdat extra decks en gewicht de stroom en de spanningsval veranderen. Gecontroleerd in de code (niets aangepast): de motortest (gui/drone_link.py motor_test) stuurt motorPowerSet.m1 t/m m4 aan, één voor één, en die nummering volgt de M1 t/m M4 van de Crazyflie; één motor apart aansturen kan in de app niet, alleen de hele reeks.
 Bestand: gui/drone_link.py
+
+#029 | Handgebaren prototype (beta.7): echte test met webcam | Status: open
+Omschrijving: Logica getest met synthetische punten (45 tests). Nog niet getest: de probe met een echte webcam, het gebruik van de echte MediaPipe-versie op Ubuntu 24 / Python 3.12 (API gekozen uit de mediapipe 1.3.0 wheel: alleen Tasks HandLandmarker, geen solutions), het modelbestand hand_landmarker.task (Bas zet het zelf neer, zie README), en de afstelling van de drempels bovenin tools/gesture_logic.py met echte handen. Koppeling aan de drone is nog niet gebouwd (zie docs/GEBAREN_PLAN.md).
+Bestand: tools/gesture_probe.py, tools/gesture_logic.py, tools/test_gesture_logic.py

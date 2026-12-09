@@ -1,0 +1,4 @@
+# Alleen voor het gebarenprototype (beta). NIET nodig voor de app zelf.
+# Python 3.10 tot 3.14; getest met mediapipe 1.x (Tasks API, modelbestand nodig, zie README).
+mediapipe>=0.10.14
+opencv-python

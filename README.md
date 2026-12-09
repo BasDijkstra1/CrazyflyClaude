@@ -542,3 +542,30 @@ Dit project is gebaseerd op het originele project **CrazyflieDroneCoding**
 - Werkt het beeld niet? Sluit de viewer en zet het camerabeeld in het panel uit (het deck praat met één client tegelijk), en draai `python3 tools/aideck_probe.py` (optioneel met IP, poort en seconden). Stuur de uitvoer door.
 - Het paneel is te verslepen aan de kop, te vergroten met het handvat rechtsonder; dubbelklik op de kop klapt in. Positie en grootte worden per browser onthouden. Het Scripts-tabblad toont het beeld ook; voorbeeld: `16_camera_lezen.py`.
 - Afhankelijkheden: numpy en Pillow (Pillow komt al mee met matplotlib). Er is niets nieuws te installeren.
+
+## Handgebaren (beta)
+
+**BETA, prototype, alleen herkennen.** Niets met de drone en niets in de web-app; de app heeft deze pakketten niet nodig. Plan voor later: `docs/GEBAREN_PLAN.md`.
+
+Herkend: open hand, vuist, duim omhoog, wijzen (links, rechts, omhoog, omlaag) en geen hand, met de positie van de hand (x, y van 0 tot 1) en een grove afstand (handgrootte). Een gebaar telt pas na ~0,4 s stabiel.
+
+**Installeren en starten op de Ubuntu-pc** (Python 3.12, aparte omgeving):
+
+```
+python3 -m venv .venv-gebaren
+source .venv-gebaren/bin/activate
+pip install -r requirements-gebaren-beta.txt
+python tools/gesture_probe.py              # met venster
+python tools/gesture_probe.py --headless   # alleen tekst
+python tools/test_gesture_logic.py         # tests, zonder camera
+```
+
+**Modelbestand (zelf neerzetten, het script downloadt niets).** MediaPipe 1.x heeft alleen de nieuwe Tasks-API (`HandLandmarker`); de oude `solutions.hands` bestaat daar niet meer. Die API heeft een modelbestand nodig:
+
+- Bestand: `hand_landmarker.task` (ongeveer 7 MB)
+- Van: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+- Naar: `tools/models/hand_landmarker.task` (map zelf aanmaken), of ergens anders met `--model pad`
+
+Bijvoorbeeld: `mkdir -p tools/models && wget -O tools/models/hand_landmarker.task <de URL hierboven>`
+
+Meldingen: geen rechten op `/dev/video0` (voeg jezelf toe aan de groep `video`), camera in gebruik (sluit browser of Zoom), geen scherm (gebruik `--headless`).
