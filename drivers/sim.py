@@ -405,7 +405,7 @@ def apply_fault(body, kind):
     now = time.time()
     with body.lock:
         if kind == "low":
-            body.vbat = 3.58
+            body.vbat = 3.46
         elif kind == "battery":
             body.vbat = config.BATTERY_MIN - 0.08
         elif kind == "floor":

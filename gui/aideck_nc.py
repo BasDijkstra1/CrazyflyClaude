@@ -34,6 +34,8 @@ import time
 import numpy as np
 from PIL import Image
 
+from gui.aideck_wifi import WifiManager
+
 PORT = 5000
 METADATA_VERSION = 10
 METADATA_SIZE = 148           # bytes, StreamerMetadata v10 (zonder padding)
@@ -45,8 +47,11 @@ MAX_PAYLOAD = 4092 - 4        # grootste CPX-pakket min de kop (zelfde grens als
 JPEG_MAX_FPS = 25             # het paneel krijgt hoogstens zoveel beelden per seconde
 STALE = 2.0                   # s: een beeld dat ouder is telt voor scripts niet meer mee
 NO_FRAMES_AFTER = 5.0         # s verbonden zonder beeld: melden
-SILENT_RECONNECT = 20.0       # s zonder een enkele byte: pas dan opnieuw verbinden
-BACKOFF = (5, 10, 20, 30)     # s, oplopende wachttijd tussen verbindpogingen (het deck heeft tijd nodig om een oude verbinding los te laten)
+STUCK_AFTER = 10.0            # s verbonden zonder beeld: de verbinding is vastgelopen, helemaal sluiten en opnieuw maken
+SILENT_RECONNECT = 6.0        # s zonder een enkele byte nadat er beeld was: het deck is weg (een stroom stuurt de hele tijd)
+FIRST_RETRY = 3.0             # s, eerste poging na een sluiting: het deck kan nog aan het opstarten zijn (wifi eerder klaar dan de GAP8)
+BACKOFF = (5, 10, 20, 30)     # s, daarna oplopende wachttijden (het deck heeft tijd nodig om een oude verbinding los te laten)
+KEEPALIVE = (("TCP_KEEPIDLE", 3), ("TCP_KEEPINTVL", 2), ("TCP_KEEPCNT", 3))   # een weggevallen deck valt na ~9 s op
 
 
 # ------------------------------------------------------------ protocol (ook gebruikt door tools/aideck_probe.py)
@@ -162,6 +167,8 @@ class NanoCamera:
         self._stop = threading.Event()
         self._log = log_fn or (lambda text, level="info": None)
         self.enabled = False
+        self.wifi_auto = True     # BETA: zelf met het wifi van het deck verbinden (alleen Linux)
+        self.wifi = WifiManager(log=lambda text, level="info": self._log(text, level))
         self.host, self.port = "192.168.4.1", PORT
         self.state = "off"        # off, connecting, linked (verbonden, nog geen beeld), connected, no_deck
         self.note = ""
@@ -178,9 +185,11 @@ class NanoCamera:
 
     # ------------------------------------------------------------ beheer
 
-    def configure(self, enabled, host, port=PORT):
+    def configure(self, enabled, host, port=PORT, wifi_auto=None):
         host = (host or "").strip() or "192.168.4.1"
         with self._lock:
+            if wifi_auto is not None:
+                self.wifi_auto = bool(wifi_auto)
             changed = (enabled, host, port) != (self.enabled, self.host, self.port)
             self.enabled, self.host, self.port = bool(enabled), host, int(port)
         if not changed:
@@ -194,11 +203,16 @@ class NanoCamera:
             self._thread.start()
         else:
             self._set("off", "")
+            # eerst is de verbinding met het deck dicht (_halt), pas dan gaat de pc terug naar zijn eigen wifi;
+            # in een eigen thread, want nmcli kan seconden duren en dit draait in een verzoek van het paneel
+            threading.Thread(target=self.wifi.restore, daemon=True, name="aideck-wifi-restore").start()
 
     def stop(self):
+        """Alles dicht (ontvanger, TCP, UDP) en het eigen wifi terug. Ook voor het stoppen van de service."""
         self._halt()
         self.enabled = False
         self._set("off", "")
+        self.wifi.restore()
 
     def _set(self, state, note):
         """Zet de status en schrijft elke wijziging van de status in het logboek."""
@@ -213,7 +227,9 @@ class NanoCamera:
         self._stop.set()
         t, self._thread = self._thread, None
         if t is not None and t is not threading.current_thread():
-            t.join(5)
+            t.join(8)
+            if t.is_alive():
+                self._log("AI deck: de ontvanger stopt niet op tijd (nog bezig met sluiten)", "warn")
         with self._lock:
             self.frame = self.jpeg = None
             self.fps, self.missed, self._last_id, self.total_frames = 0.0, 0, None, 0
@@ -221,7 +237,7 @@ class NanoCamera:
 
     def status(self):
         return {"beta": True, "enabled": self.enabled, "host": self.host, "port": self.port, "state": self.state,
-                "note": self.note, "fps": round(self.fps, 1), "missed": self.missed, "seq": self.seq,
+                "note": self.note, "wifi_note": self.wifi.note, "no_internet": self.wifi.no_internet, "fps": round(self.fps, 1), "missed": self.missed, "seq": self.seq,
                 "bytes": self.rx["tcp"] + self.rx["udp"],
                 "size": list(self.frame.shape[::-1]) if self.frame is not None else None}
 
@@ -235,34 +251,45 @@ class NanoCamera:
     # ------------------------------------------------------------ ontvangen (eigen thread)
 
     def _run(self, stop, host, port):
-        tries = 0
+        if self.wifi_auto and self.wifi.linux:
+            self._set("connecting", "Wifi van het AI deck verbinden…")
+            self.wifi.join(stop)     # mislukt het, dan staat de reden in wifi.note en proberen we toch (handmatig verbinden)
+        fails = attempt = 0
         while not stop.is_set():
+            attempt += 1
             self._set("connecting", "Verbinden met het AI deck…")
+            self._log(f"AI deck: poging {attempt} naar {host}:{port}")
             got = False
+            s = None
             try:
                 s = socket.create_connection((host, port), timeout=3)
             except OSError as e:
-                if tries == 0:
-                    self._log(f"AI deck: geen verbinding met {host}:{port} ({e})", "warn")
+                self._log(f"AI deck: poging {attempt} mislukt ({e})", "warn")
             else:
                 try:
                     got = self._session(s, stop, host, port)
                 finally:
-                    close_socket(s)
+                    close_socket(s)     # altijd dicht voor de volgende poging: nooit twee verbindingen tegelijk
             if stop.is_set():
                 break
             self.fps = 0.0
             self._set("no_deck", "Geen AI deck verbinding" if not got else "Verbinding met het AI deck weggevallen")
-            tries = 0 if got else tries + 1
-            wait = BACKOFF[min(tries, len(BACKOFF) - 1)]
-            if not stop.is_set():
-                self._log(f"AI deck: opnieuw verbinden over {wait} s", "info")
+            fails = 0 if got else fails + 1
+            # na een sluiting snel nog eens (het deck kan nog opstarten), daarna oplopend
+            wait = FIRST_RETRY if fails <= 1 else BACKOFF[min(fails - 2, len(BACKOFF) - 1)]
+            self._log(f"AI deck: opnieuw verbinden over {wait:.0f} s", "info")
             stop.wait(wait)
 
     def _session(self, s, stop, host, port):
         """Eén verbinding. Geeft True als er minstens één beeld is binnengekomen."""
         for opt, val in ((socket.SOL_SOCKET, socket.SO_KEEPALIVE), (socket.IPPROTO_TCP, socket.TCP_NODELAY)):
             s.setsockopt(opt, val, 1)
+        for name, val in KEEPALIVE:       # alleen op Linux aanwezig; elders blijven de standaardwaarden
+            if hasattr(socket, name):
+                try:
+                    s.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), val)
+                except OSError:
+                    pass
         s.settimeout(0.5)
         self._set("linked", "Verbonden met het AI deck, wachten op beeld…")
         tcp_asm, udp_asm = Assembler(), Assembler()
@@ -308,7 +335,11 @@ class NanoCamera:
                               f"UDP {self.rx['udp']}, pakketten {tcp_asm.packets}. "
                               f"Eerste mislukte pakket: {tcp_asm.first_bad or udp_asm.first_bad or 'geen (er kwam niets bruikbaars)'}. "
                               f"Probeer: python tools/aideck_probe.py", "warn")
-                if now - last_rx > SILENT_RECONNECT:
+                if not frames and now - t0 > STUCK_AFTER:
+                    self._log(f"AI deck: verbonden maar na {STUCK_AFTER:.0f} s nog geen beeld: de verbinding is "
+                              "vastgelopen, wordt helemaal gesloten en opnieuw gemaakt", "warn")
+                    break
+                if frames and now - last_rx > SILENT_RECONNECT:   # zonder beeld geldt STUCK_AFTER hierboven
                     self._log(f"AI deck: {SILENT_RECONNECT:.0f} s geen data, verbinding wordt gesloten en opnieuw gemaakt", "warn")
                     break
         finally:

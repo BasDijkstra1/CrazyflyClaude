@@ -85,7 +85,7 @@ export function initAideck() {
       if (!s.enabled) { imgs.forEach(i => { i.hidden = true; }); return; }
       if (!live || s.seq === seq) imgs.forEach(i => { i.hidden = !live; });
       seq = s.seq;
-      const text = s.note || (s.state === 'connected' ? '' : 'Geen AI deck verbinding');
+      const text = [s.note || (s.state === 'connected' ? '' : 'Geen AI deck verbinding'), s.wifi_note].filter(Boolean).join('. ');
       document.querySelectorAll('.aideck-msg').forEach(m => { m.textContent = text; });
       const stats = s.state === 'connected' ? `${s.fps} fps · gemist ${s.missed}` : s.state === 'linked' ? `${s.bytes} bytes` : '';
       document.querySelectorAll('.aideck-stats').forEach(m => { m.textContent = stats; });

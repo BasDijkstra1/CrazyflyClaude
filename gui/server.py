@@ -240,7 +240,7 @@ async def post_settings(request):
         return web.json_response({"ok": False, "errors": ["Ongeldige gegevens"]})
     errors = hub.save_settings(new)
     if not errors:
-        hub.aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST)
+        hub.aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST, wifi_auto=config.AIDECK_WIFI_AUTO)
         await broadcast(request.app, json.dumps(hub.config_message()))
     return web.json_response({"ok": not errors, "errors": errors})
 
@@ -261,7 +261,13 @@ async def aideck_set(request):
             raise ValueError
     except (ValueError, TypeError):
         return web.json_response({"ok": False, "error": "Ongeldig IP-adres of poort"})
-    hub.aideck.configure(bool(msg.get("enabled")), host, port)
+    enabled = bool(msg.get("enabled"))
+    hub.aideck.configure(enabled, host, port, wifi_auto=config.AIDECK_WIFI_AUTO)
+    if enabled != config.AIDECK_ENABLED:      # de keuze blijft na een herstart: Uit blijft uit
+        new = config.current_settings()
+        new["AIDECK_ENABLED"] = enabled
+        for e in config.save(new):
+            hub.log(f"Camera-instelling niet opgeslagen: {e}", "warn")
     return web.json_response({"ok": True, **hub.aideck.status()})
 
 
@@ -328,7 +334,7 @@ async def on_startup(app):
     # Nieuwe instellingen (bijv. een drone die vanzelf is toegevoegd) meteen naar alle browsers
     hub.on_config = lambda: asyncio.run_coroutine_threadsafe(broadcast(app, json.dumps(hub.config_message())), loop)
     app["hub"].gamepad.start()
-    app["hub"].aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST)
+    app["hub"].aideck.configure(config.AIDECK_ENABLED, config.AIDECK_HOST, wifi_auto=config.AIDECK_WIFI_AUTO)
     # Het brein van Buzz is een aparte lokale service; mislukt starten, dan werkt de rest gewoon
     loop.run_in_executor(None, buzz.start)
 

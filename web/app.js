@@ -9,7 +9,7 @@ import { initScripts, onScriptMessage } from './scripts.js';
 import { blocked, checkIdle, tourActive, CONTROL_TYPES } from './tourguard.js';
 import { initTour } from './tour.js';
 import { loadMode } from './mode.js';
-import { feedBatteryWarning } from './accuwaarschuwing.js';
+import { feedBatteryWarning, LOW_V } from './accuwaarschuwing.js';
 import { initAideck } from './aideck.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
@@ -157,7 +157,7 @@ function buildCards() {
         <select class="select select-sm hidden" data-ref="fail" title="Alleen in de simulatie: doe een storing na en kijk welke melding het paneel geeft">
           <option value="">Storing nadoen…</option>
           <option value="link">Verbinding valt weg</option>
-          <option value="low">Accu 4% (waarschuwing)</option>
+          <option value="low">Accu laag (waarschuwing)</option>
           <option value="battery">Accu bijna leeg</option>
           <option value="floor">Vloer slecht zichtbaar</option>
           <option value="front">Obstakel voor (5 s)</option>
@@ -250,8 +250,7 @@ function onState(msg) {
   }
   const accu = {};                                      // alleen een waarschuwing op het scherm
   for (const [name, t] of Object.entries(msg.drones)) {
-    const v = t.vbat_avg || t.vbat;
-    accu[name] = { live: LIVE.includes(t.status) && !!v, pct: battPct(v) * 100 };
+    accu[name] = { live: LIVE.includes(t.status) && !!t.vbat, volt: t.vbat };   // ruwe spanning, niet het geschatte percentage
   }
   feedBatteryWarning(accu);
   renderSelected();
@@ -266,18 +265,19 @@ function renderCard(name, t) {
     ? `opnieuw verbinden ${t.reconnect_try}/3` : (STATUS[t.status] ?? t.status);
   c.pill.className = `pill st-${t.status}` + (['connecting', 'mission', 'reconnecting'].includes(t.status) ? ' pulse' : '');
   const live = LIVE.includes(t.status);
-  const v = t.vbat_avg || t.vbat;
-  const pct = battPct(v);
-  c.volt.textContent = live && v ? `${Math.round(pct * 100)}% · ${v.toFixed(2)} V` : '– V';
-  c.volt.title = 'Geschat uit de spanning van de 1S LiPo (350 mAh). Tijdens het vliegen zakt de spanning ' +
-    'door de belasting, dan lijkt de accu leger dan hij is.';
+  const b = batteryView(name, t, live);
+  const pct = b.pct;
+  c.volt.textContent = b.v ? `${b.v.toFixed(2)} V · ≈${Math.round(pct * 100)}%${b.load ? ' onder belasting' : ''}` : '– V';
+  c.volt.title = 'De spanning is de meting (gefilterd). Het percentage is een schatting uit de spanning in rust van de 1S LiPo ' +
+    '(350 mAh). Tijdens het vliegen zakt de spanning door de belasting; het percentage daalt dan alleen langzaam ' +
+    'en komt na de landing weer op de echte waarde. De waarschuwing gaat op de ruwe spanning.';
   const bad = (t.checks || []).filter(i => !i.ok);
   renderMotors(c.motors, t.motor_result);
   const chips = live ? deckChips(t) : '';
   if (c.chips.innerHTML !== chips) c.chips.innerHTML = chips;
   renderChecks(c.checks, live ? bad : []);
   c.batt.style.width = live ? `${pct * 100}%` : '0';
-  c.batt.style.background = pct < 0.25 ? 'var(--err)' : pct < 0.5 ? 'var(--warn)' : 'var(--ok)';
+  c.batt.style.background = pct < 0.25 || (b.v && b.v < LOW_V) ? 'var(--err)' : pct < 0.5 ? 'var(--warn)' : 'var(--ok)';
   c.link.textContent = live && t.link !== null ? `radio ${Math.round(t.link)}%` : '';
   c.link.title = 'Kwaliteit van de radioverbinding (niet de accu)';
   c.conn.textContent = ['offline', 'error', 'reconnecting'].includes(t.status) ? 'Verbinden' : 'Verbreken';
@@ -294,6 +294,30 @@ function renderMotors(el, r) {
   }).join('');
   const text = r.busy ? 'motortest…' : (r.ok ? 'motoren in orde' : 'motortest niet in orde');
   if (el.dataset.v !== text + cells) { el.dataset.v = text + cells; el.innerHTML = cells + `<span>${text}</span>`; }
+}
+
+// Rustige accuweergave per drone: de spanning wordt gefilterd (laagdoorlaat) en het percentage wordt geschat uit de
+// spanning in rust. Alles wat je wilt aanpassen staat hier.
+const V_TAU = 3;            // s, tijdconstante van het spanningsfilter
+const DROP_PER_MIN = 3;     // procentpunt per minuut: zo snel mag het percentage tijdens het vliegen hoogstens dalen
+const SETTLE_S = 25;        // s na de landing: de spanning komt terug, het percentage blijft zolang staan
+const LOAD = ['flying', 'mission', 'testing'];   // de motoren draaien: de spanning zakt door de belasting
+const battView = {};        // drone -> { v, shown, last, loadEnd }
+
+function batteryView(name, t, live) {
+  const raw = t.vbat;
+  if (!live || !raw) { delete battView[name]; return { v: 0, pct: 0, load: false }; }
+  const now = Date.now() / 1000;
+  const b = battView[name] || (battView[name] = { v: raw, shown: battPct(raw), last: now, loadEnd: 0 });
+  const dt = Math.min(Math.max(now - b.last, 0), 2);
+  b.last = now;
+  b.v += (raw - b.v) * (1 - Math.exp(-dt / V_TAU));
+  const load = LOAD.includes(t.status);
+  if (load) b.loadEnd = now;
+  const target = battPct(b.v);
+  if (load) b.shown = Math.max(target, b.shown - DROP_PER_MIN / 100 * dt / 60);   // alleen langzaam omlaag
+  else if (target >= b.shown || now - b.loadEnd > SETTLE_S) b.shown = target;      // in rust: de schatting volgt de spanning
+  return { v: b.v, pct: b.shown, load };
 }
 
 // Lading van een 1S LiPo (3,7 V, zoals de 350 mAh-accu van de Crazyflie) uit de spanning in rust.

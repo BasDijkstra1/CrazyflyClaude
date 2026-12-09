@@ -43,6 +43,7 @@ DEFAULTS = {
     "CLIMB_SPEED": 0.30,         # m/s, hoogste stijg- en daalsnelheid (ook als er iets onder de drone komt)
     "AIDECK_ENABLED": False,     # BETA: camerabeeld van het AI-deck via wifi (standaard uit)
     "AIDECK_HOST": "192.168.4.1",  # BETA: IP-adres van het AI-deck (aideck.local werkt niet op Ubuntu 24)
+    "AIDECK_WIFI_AUTO": True,    # BETA: wifi van het AI-deck automatisch verbinden bij Camera aan (alleen Linux, nmcli)
     "CODE_MODE": "normal",       # easy, normal of expert: wat het tabblad Scripts laat zien (zie CODE_MODES)
     # Controller: welke knop en welke stick wat doet (Instellingen, tabblad Controller).
     # Nummers zoals Linux ze geeft; bij een Xbox-controller: as 0/1 linker stick, 3/4 rechter stick.
@@ -101,6 +102,7 @@ SCHEMA = [
     {"group": "Camera (beta)", "fields": [
         ["AIDECK_ENABLED", "AI-deck camerabeeld", "", None, None, None],
         ["AIDECK_HOST", "IP-adres van het AI-deck", "", None, None, None],
+        ["AIDECK_WIFI_AUTO", "Wifi van het AI deck automatisch verbinden", "", None, None, None],
     ]},
     {"group": "Veiligheid", "fields": [
         ["MAX_HEIGHT", "Maximale hoogte", "m", 0.3, 1.2, 0.05],

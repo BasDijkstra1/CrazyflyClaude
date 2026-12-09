@@ -518,6 +518,23 @@ Dit project is gebaseerd op het originele project **CrazyflieDroneCoding**
 - **Elke drone heeft een geflasht AI deck nodig** (flashen met JTAG, per drone).
 - Het deck maakt zelf het wifi-netwerk **aideck-nanocockpit**. Verbind de laptop daarmee. Het IP-adres van het deck is **192.168.4.1** (instelbaar; `aideck.local` werkt niet op Ubuntu 24).
 - **Op dat wifi heeft de laptop geen internet.** Doe updates en Buzz dus eerst, of gebruik een tweede wifi-adapter of een kabel.
+- **Wifi automatisch verbinden (Linux, standaard aan):** bij **Camera aan** onthoudt de app de actieve verbinding (`nmcli`), verbindt met `aideck-nanocockpit` (eerst een opgeslagen profiel, anders een open netwerk), wacht maximaal ~15 s op een IP in 192.168.4.x en start dan pas de ontvanger. Bij **Uit** sluit de app eerst de verbinding met het deck en zet daarna de oorspronkelijke wifi weer aan (was er alleen een kabel, dan blijft die gewoon actief). Uitzetten kan in Instellingen, "Camera (beta)": "Wifi van het AI deck automatisch verbinden". Er worden geen wachtwoorden opgeslagen; heeft het netwerk er een nodig, dan meldt het paneel dat en verbind je handmatig. Zolang de pc met het deck-wifi verbonden is, meldt het paneel dat er geen internet is.
+- **Optioneel, alleen nodig als de service geen wifi mag wisselen** (melding "Not authorized to control networking": de service draait zonder bureaubladsessie). Bas installeert dit zelf, de app doet dat nooit. Maak als root het bestand `/etc/polkit-1/rules.d/50-crazyfly-wifi.rules`:
+
+  ```
+  polkit.addRule(function(action, subject) {
+      if (subject.user == "dccadmin" && action.id.indexOf("org.freedesktop.NetworkManager.") == 0 &&
+          (action.id.indexOf("network-control") > 0 || action.id.indexOf("wifi.scan") > 0 ||
+           action.id.indexOf("settings.modify") > 0 || action.id.indexOf("enable-disable-wifi") > 0)) {
+          return polkit.Result.YES;
+      }
+  });
+  ```
+
+  Daarna `sudo systemctl restart polkit` (of herstart de pc) en `sudo systemctl restart crazyfly-coding`. Verwijderen: het bestand weghalen. Dit geeft de gebruiker dccadmin de rechten om netwerkverbindingen te wisselen; gebruik het alleen op de eigen pc.
+- Controleren na **Uit**: `ss -tn dst 192.168.4.1` mag niets tonen (geen halve verbinding meer). Na het stoppen of herstarten van de service sluit de app ook alles netjes.
+- Na een power cycle van de drone: ziet de app 10 s geen beeld, dan sluit hij de verbinding helemaal en maakt hij er één nieuwe (eerste poging na ~3 s, daarna 5, 10, 20, 30 s). Het logboek meldt elke poging en elke reden van sluiten.
+- **Accu in het paneel:** de spanning (gefilterd) is het hoofdgetal; het percentage is een schatting uit de spanning in rust (curve in `web/app.js`, niet uit de drone) en daalt tijdens het vliegen langzaam ("onder belasting"). De waarschuwing "Accu bijna leeg" gaat op de ruwe spanning (onder 3,50 V, aanhoudend 1,5 s; leeg onder 3,35 V). De firmware van de drone is niet aangepast.
 - De drone blijft gewoon via de Crazyradio gaan; het beeld komt los daarvan via wifi.
 - Snel aanzetten: in het deckspaneel van een drone met AI deck op **Camera aan** klikken (alleen voor deze sessie). Vast aanzetten: in Instellingen onder "Camera (beta)": "AI-deck camerabeeld" op Ja en vul het IP-adres in. Standaard staat het uit. Zonder deck meldt het paneel rustig "Geen AI deck verbinding" en probeert het stil opnieuw.
 - In een script: `cf_script.camera.is_connected()` en `cf_script.camera.get_frame()` (numpy-array, grijs, hoogte x breedte).
