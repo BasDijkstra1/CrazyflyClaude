@@ -121,6 +121,10 @@ class Hub:
             self._radio_thread.start()
         return self._radio_count
 
+    def script_busy(self):
+        runner = self.app.get("scripts") if self.app is not None else None
+        return bool(runner and runner.radio_busy())
+
     def state_message(self):
         return {
             "type": "state",
@@ -130,6 +134,7 @@ class Hub:
             "scan": self.scan_state,
             "radio_count": self.radio_count(),
             "estop_n": self.estop_n,
+            "script_busy": self.script_busy(),
             "check_busy": self.check_busy,
             "gamepad": self.gamepad.snapshot(),
             "logs": self.drain_logs(),

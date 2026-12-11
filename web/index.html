@@ -36,6 +36,7 @@
       <span id="server-text">Verbinden met server…</span>
       <span id="sim-badge" class="badge hidden">Simulatie</span>
     </div>
+    <div id="drone-status" class="drone-status" aria-label="Status van de drones"></div>
     <button id="buzz-station" class="btn btn-ghost station hidden" aria-pressed="false" aria-label="Huisje van Buzz">
       <span class="house" aria-hidden="true"><span class="house-wall"></span><span class="peek"><i class="prop"></i><i class="head"><b></b><b></b></i></span><span class="house-front"></span><span class="house-lid"></span></span></button>
     <button id="buzz-chat-open" class="btn btn-ghost hidden" title="Chat met Buzz, de AI-assistent">Chat met Buzz</button>
@@ -325,10 +326,9 @@
   <main class="scripts hidden" id="view-scripts">
     <aside class="sc-side">
       <div class="section-title" data-help="scripts">Scripts <button id="sc-new" class="btn btn-sm">Nieuw</button></div>
-      <div id="sc-list"></div>
-      <p class="note pad-text"><b>Simuleren</b>: het script vliegt met een nagebootste drone op het scherm. <b>Uitvoeren</b>: met de echte drone. Een script heeft geen bescherming zoals het paneel: botsen kan.</p>
-      <p class="note pad-text">Standaard scripts komen uit <span class="mono">standaard_scripts/</span>, eigen scripts staan in <span class="mono">scripts/</span>.</p>
       <p id="sc-hidden" class="note pad-text hidden"></p>
+      <div id="sc-list"></div>
+      <div id="sc-cards" class="sc-cards" aria-label="Drones"></div>
     </aside>
     <section class="sc-main">
       <div class="sc-top">

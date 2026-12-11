@@ -5,7 +5,12 @@ bibliotheek `cflib` van Bitcraze.
 
 ## Het tabblad
 
-- **Links** staan de scripts. Scripts met "standaard" erachter heeft je docent klaargezet.
+- **Links** staan de scripts. Scripts met "standaard" erachter heeft je docent klaargezet; ze komen uit de
+  map `standaard_scripts/`. Je eigen scripts staan in de map `scripts/`. Boven de lijst staat een korte regel
+  als sommige standaard scripts verborgen zijn in jouw modus (zie Instellingen > Coderen).
+- **Links onderaan** staat een kaart per drone met de status, de accu, de knop Verbinden en de laatste
+  meldingen over die drone. Tijdens een script staat daar "In gebruik door script": het paneel ziet de drone
+  dan niet, omdat het script de radio gebruikt.
 - **In het midden** staat de editor met je code.
 - **Onder** zie je de console: alles wat je script print, en foutmeldingen in rood.
 - **Simuleren** start het script met een nagebootste drone. Rechts naast de console zie je de kamer van

@@ -118,3 +118,10 @@ Doel: (1) lessen noemen "de app", geen oude appnaam (Les-paneel doorlezen: eerst
 Scope: alleen testen.
 Klaar als: alle vier gezien.
 Test: python start_interface.py, /admin.
+
+#025 | Handmatig testen statusbalk en dronekaart 0.9.11 | Status: klaar
+Doel: in --sim en met een echte drone: (1) label per drone in de bovenbalk in Panel, Scripts, Les, Handleiding, Instellingen en op /admin; (2) kleuren kloppen met de tabel in de samenvatting (storingen nadoen met de keuzelijst "Storing nadoen…": crash, accu, verbinding); (3) hover en klik geven één zin plus handleidinglink; (4) "Script actief" tijdens Uitvoeren met een echte drone; (5) Scripts linksonder: kaart per drone, 2-3 regels logboek dat meescrolt tenzij je omhoog scrolt, "In gebruik door script" tijdens een script; (6) meerdere drones: kaarten onder elkaar, scrollbaar.
+Afgehandeld in 0.9.11: niet gearmd is groen OK; alleen als armen echt niet kan is het rood.
+Scope: alleen testen; niet in een browser bekeken.
+Klaar als: alles gezien.
+Test: python start_interface.py --sim.

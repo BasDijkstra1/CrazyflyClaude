@@ -190,6 +190,10 @@ class ScriptRunner:
 
     # ---- uitvoeren
 
+    def radio_busy(self):
+        """Een script met de echte Crazyradio draait: het paneel ziet de drone dan niet."""
+        return self.running() and not self.sim and not self.simulating
+
     def running(self):
         return self.proc is not None and self.proc.returncode is None
 

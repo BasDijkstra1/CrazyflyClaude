@@ -179,6 +179,23 @@ def alle_patronen_geven_geldige_commandos():
 
 
 @test
+def dronestatus_kleuren():
+    from core.sensors import decode_supervisor as dec, drone_health as h
+    names = ["can_be_armed", "armed", "auto_arm", "can_fly", "flying", "tumbled", "locked", "crashed"]
+    sv = lambda *on: dec(sum(1 << names.index(n) for n in on))      # noqa: E731
+    ok = sv("can_be_armed", "can_fly", "auto_arm")
+    lv = lambda st, s, v=3.9, link=90: h(st, s, v, link, 3.4, 3.7)["level"]      # noqa: E731
+    assert lv("offline", None, 0, None) == "off" and lv("error", None, 0, None) == "off"
+    assert lv("connected", sv("locked")) == "crit" and lv("connected", sv("tumbled", "can_be_armed")) == "crit"
+    assert lv("connected", sv()) == "crit"                                  # firmwarecontrole niet gehaald
+    assert lv("connected", sv("crashed", "can_be_armed")) == "warn" and lv("reconnecting", None) == "warn"
+    assert lv("connected", ok, 3.5) == "warn" and lv("connected", ok, 3.9, 30) == "warn"
+    assert lv("connected", sv("can_be_armed", "can_fly")) == "ok"           # niet gearmd is normaal: opstijgen armt zelf
+    assert lv("connected", ok) == "ok" and lv("flying", sv("flying", "armed", "can_fly")) == "fly"
+    assert h("connected", ok, 3.9, 90, 3.4, 3.7)["why"]
+
+
+@test
 def foutmeldingen_in_gewone_taal():
     assert "Staat hij aan" in explain(Exception("Too many packets lost"))
     assert "Crazyradio" in explain(Exception("Cannot find a Crazyradio Dongle"))

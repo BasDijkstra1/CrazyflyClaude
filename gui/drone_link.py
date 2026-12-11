@@ -22,7 +22,7 @@ import cf_script
 import config
 from core import decks as deck_info
 from core.errors import explain
-from core.sensors import (RANGE_NAMES, decode_supervisor, mm_to_m, supervisor_problem,
+from core.sensors import (RANGE_NAMES, drone_health, decode_supervisor, mm_to_m, supervisor_problem,
                           supervisor_text, to_world)
 from drivers import log_names, open_link, param_names, watch_log
 from gui import admin
@@ -185,6 +185,8 @@ class DroneLink:
                     led=self.led_on, hold_height=self.hold_height, checks=self.checks, blocked=self.blocked,
                     reconnect_try=self.reconnect_try, motor_result=self.motor_result,
                     nearest=None if near is None else {"name": near[0], "dist": near[1]})
+        data["health"] = drone_health(self.status, decode_supervisor(data["supervisor"]), data["vbat_avg"],
+                                      data["link"], config.BATTERY_MIN, config.BATTERY_TAKEOFF_MIN)
         return data
 
     # ------------------------------------------------------------- verbinden

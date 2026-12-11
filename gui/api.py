@@ -323,6 +323,13 @@ async def admin_login(request):
     return _login_response(token)
 
 
+async def drones_health(request):
+    """Statuslabels van de drones (voor de balk op de Admin-pagina, die geen websocket heeft)."""
+    hub = request.app["hub"]
+    return web.json_response({"script_busy": hub.script_busy(),
+                              "drones": {n: d.snapshot()["health"] for n, d in hub.drones.items()}})
+
+
 async def admin_logout(request):
     admin.end_session(request.cookies.get(COOKIE))
     resp = ok()
@@ -517,6 +524,7 @@ def setup_routes(app):
     r.add_post("/api/script-run", script_run)
     r.add_post("/api/script-stop", script_stop)
     r.add_get("/api/admin/status", admin_status)
+    r.add_get("/api/drones/health", drones_health)
     r.add_post("/api/admin/setup", admin_setup)
     r.add_post("/api/admin/login", admin_login)
     r.add_post("/api/admin/logout", admin_logout)

@@ -1,6 +1,7 @@
 // Admin-pagina: inloggen, instellingen, radio-adressen, wachtwoord wijzigen.
 
 import { showVersion } from './version.js';
+import { renderStatusBar } from './dronestatus.js';
 import { ask } from './dialog.js';
 import { createAudio } from './buzz-audio.js';
 
@@ -281,3 +282,13 @@ function collectScenes() {
     .map(i => `${i.dataset.scene}=${Number(i.value)}`);
   $('buzz_scene_weights').value = parts.join(',');
 }
+
+// Dronestatus in de balk: de Admin-pagina heeft geen websocket, dus even vaak vragen.
+async function pollHealth() {
+  try {
+    const d = await (await fetch('/api/drones/health')).json();
+    renderStatusBar($('drone-status'), d.drones, d.script_busy);
+  } catch (e) { /* server even weg: de balk blijft zoals hij was */ }
+}
+pollHealth();
+setInterval(pollHealth, 2000);

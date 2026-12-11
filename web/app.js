@@ -10,6 +10,7 @@ import { blocked, checkIdle, tourActive, CONTROL_TYPES } from './tourguard.js';
 import { initTour } from './tour.js';
 import { loadMode } from './mode.js';
 import { feedBatteryWarning } from './accuwaarschuwing.js';
+import { healthOf, renderStatusBar } from './dronestatus.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +33,8 @@ let replay = null;   // eerdere vlucht die wordt afgespeeld
 let state = null;
 let selected = null;
 const colors = {};
-const cards = {};
+const cards = {};          // dronekaarten in Panel
+const scCards = {};        // dezelfde kaarten in het tabblad Scripts (zelfde bouwer: makeCard)
 const history = {};
 const pressed = new Set();
 
@@ -125,8 +127,19 @@ function buildCards() {
   const list = $('drone-list');
   list.innerHTML = Object.keys(cfg.drones).length ? '' :
     '<div class="muted small empty-drones">Nog geen drone. Zet je drone aan en klik op “Zoeken, verbinden en motortest”.</div>';
+  const scBox = $('sc-cards');
+  scBox.replaceChildren();
+  Object.keys(scCards).forEach(k => delete scCards[k]);
   for (const [name, d] of Object.entries(cfg.drones)) {
     history[name] = { gyro: [[], [], []], acc: [[], [], []], updated: 0 };
+    list.appendChild(makeCard(name, d, cards));
+    scBox.appendChild(makeCard(name, d, scCards, true));
+  }
+}
+
+// Eén dronekaart, voor Panel en voor het tabblad Scripts (daar met een klein logboek eronder).
+function makeCard(name, d, registry, withLog = false) {
+  {
     const el = document.createElement('div');
     el.className = 'drone-card';
     el.style.setProperty('--c', colors[name]);
@@ -175,8 +188,17 @@ function buildCards() {
       refs.fail.value = '';
       refs.fail.blur();                       // anders vangt de keuzelijst de dronetoetsen
     });
-    cards[name] = refs;
-    list.appendChild(el);
+    registry[name] = refs;
+    if (withLog) {
+      el.classList.add('sc-card');
+      refs.log = document.createElement('div');
+      refs.log.className = 'log sc-log';
+      refs.log.setAttribute('aria-label', `Logboek van drone ${name}`);
+      el.appendChild(refs.log);
+      refs.log.dataset.name = name;
+      fillLog(refs.log, name);
+    }
+    return el;
   }
 }
 
@@ -200,7 +222,7 @@ function select(name) {
   selected = name;
   send({ type: 'select', drone: name });   // de controller via USB stuurt deze drone
   pressed.clear();
-  for (const [n, c] of Object.entries(cards)) c.el.classList.toggle('selected', n === name);
+  for (const [n, c] of Object.entries({ ...cards })) c.el.classList.toggle('selected', n === name);
   $('view-title').textContent = `Drone ${name}`;
   $('view-swatch').style.background = colors[name];
   view.setAccent(parseInt(colors[name].slice(1), 16));
@@ -247,17 +269,23 @@ function onState(msg) {
     accu[name] = { live: LIVE.includes(t.status) && !!v, pct: battPct(v) * 100 };
   }
   feedBatteryWarning(accu);
+  renderStatusBar($('drone-status'), Object.fromEntries(Object.entries(msg.drones).map(([n, t]) => [n, t.health])), !!msg.script_busy);
   renderSelected();
   renderMission(msg.mission);
   msg.logs.forEach(e => { addLog(e); if (e.popup) notify(e.text, e.level); });
 }
 
 function renderCard(name, t) {
-  const c = cards[name];
-  if (!c) return;
-  c.pill.textContent = t.status === 'reconnecting' && t.reconnect_try
+  for (const reg of [cards, scCards]) if (reg[name]) renderCardIn(reg[name], t);
+}
+
+function renderCardIn(c, t) {
+  const busy = !!state?.script_busy;          // een script heeft de Crazyradio: het paneel ziet de drone niet
+  const h = healthOf(t, busy);
+  c.pill.textContent = busy ? 'In gebruik door script' : t.status === 'reconnecting' && t.reconnect_try
     ? `opnieuw verbinden ${t.reconnect_try}/3` : (STATUS[t.status] ?? t.status);
-  c.pill.className = `pill st-${t.status}` + (['connecting', 'mission', 'reconnecting'].includes(t.status) ? ' pulse' : '');
+  c.pill.className = `pill st-${t.status} hl-${h.level}` + (!busy && ['connecting', 'mission', 'reconnecting'].includes(t.status) ? ' pulse' : '');
+  c.pill.title = h.why;
   const live = LIVE.includes(t.status);
   const v = t.vbat_avg || t.vbat;
   const pct = battPct(v);
@@ -275,7 +303,7 @@ function renderCard(name, t) {
   c.link.textContent = live && t.link !== null ? `radio ${Math.round(t.link)}%` : '';
   c.link.title = 'Kwaliteit van de radioverbinding (niet de accu)';
   c.conn.textContent = ['offline', 'error', 'reconnecting'].includes(t.status) ? 'Verbinden' : 'Verbreken';
-  c.conn.disabled = ['connecting', 'flying', 'mission'].includes(t.status);
+  c.conn.disabled = busy || ['connecting', 'flying', 'mission'].includes(t.status);
   c.fail.classList.toggle('hidden', !(cfg.sim && live));
 }
 
@@ -501,6 +529,26 @@ function addLog(entry) {
   log.appendChild(row);
   while (log.children.length > 300) log.firstChild.remove();
   if (atBottom) log.scrollTop = log.scrollHeight;
+  for (const [n, c] of Object.entries(scCards)) if (ofDrone(entry.text, n)) addLogRow(c.log, entry);
+}
+
+// Meldingen van het paneel over één drone beginnen met "A: " of "Drone A ".
+const ofDrone = (text, name) => text.startsWith(`${name}: `) || text.startsWith(`Drone ${name}`);
+function addLogRow(box, entry) {
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 20;     // alleen meescrollen als de gebruiker niet omhoog scrolde
+  const row = document.createElement('div');
+  row.innerHTML = `<time>${new Date(entry.t * 1000).toLocaleTimeString('nl-NL')}</time><span class="${entry.level}"></span>`;
+  row.lastChild.textContent = entry.text;
+  box.appendChild(row);
+  while (box.children.length > 100) box.firstChild.remove();
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function fillLog(box, name) {
+  for (const row of $('log').children) {
+    const text = row.lastChild.textContent;
+    if (ofDrone(text, name)) box.appendChild(row.cloneNode(true));
+  }
+  box.scrollTop = box.scrollHeight;
 }
 
 function onParam(msg) {
