@@ -11,6 +11,7 @@ import { initTour } from './tour.js';
 import { loadMode } from './mode.js';
 import { feedBatteryWarning } from './accuwaarschuwing.js';
 import { healthOf, renderStatusBar } from './dronestatus.js';
+import { initManualLinks, setLinkedText } from './links.js';
 import { initDecks, onConfigDecks, onToc, renderDecks, deckChips } from './decks.js';
 
 const $ = id => document.getElementById(id);
@@ -525,7 +526,7 @@ function addLog(entry) {
   const time = new Date(entry.t * 1000).toLocaleTimeString('nl-NL');
   const row = document.createElement('div');
   row.innerHTML = `<time>${time}</time><span class="${entry.level}"></span>`;
-  row.lastChild.textContent = entry.text;
+  setLinkedText(row.lastChild, entry.text);
   log.appendChild(row);
   while (log.children.length > 300) log.firstChild.remove();
   if (atBottom) log.scrollTop = log.scrollHeight;
@@ -538,7 +539,7 @@ function addLogRow(box, entry) {
   const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 20;     // alleen meescrollen als de gebruiker niet omhoog scrolde
   const row = document.createElement('div');
   row.innerHTML = `<time>${new Date(entry.t * 1000).toLocaleTimeString('nl-NL')}</time><span class="${entry.level}"></span>`;
-  row.lastChild.textContent = entry.text;
+  setLinkedText(row.lastChild, entry.text);
   box.appendChild(row);
   while (box.children.length > 100) box.firstChild.remove();
   if (stick) box.scrollTop = box.scrollHeight;
@@ -779,12 +780,24 @@ async function openManualAt(page) {
   if (page && localManual(manualStart)) {
     const [path, hash] = page.split('#');
     manualPage = '/handleiding/' + path;
-    $('manual-frame').src = manualPage + '?thema=' + manualTheme() + (hash ? '#' + hash : '');
+    const url = manualPage + '?thema=' + manualTheme() + (hash ? '#' + hash : '');
+    const fr = $('manual-frame');
+    fr.src = url;
+    if (hash && fr.contentWindow && fr.contentWindow.location.pathname === manualPage) {   // zelfde pagina: alleen naar de kop springen
+      try { fr.contentWindow.location.hash = hash; } catch (e) { /* andere herkomst: de src hierboven laadt opnieuw */ }
+    }
   } else {
     $('manual-frame').src = manualStart || 'about:blank';
   }
   updateNow();
 }
+// Opent het zijpaneel op een hoofdstuk en kop: openHandleiding('10-problemen', 'kop-id'). Staat het paneel al open,
+// dan springt het naar dat hoofdstuk en die kop. Wordt gebruikt door alle handleidinglinks in de app.
+export function openHandleiding(chapter, anchor) {
+  return openManualAt(`${String(chapter).replace(/\.md$/, '')}.md${anchor ? '#' + anchor : ''}`);
+}
+window.openHandleiding = openHandleiding;
+initManualLinks(openHandleiding);
 setInterval(() => { if (!$('manual-panel').classList.contains('hidden')) updateNow(); }, 800);
 $('manual-now-go').addEventListener('click', () => openManualAt(manualPageFor(contextKey())));
 

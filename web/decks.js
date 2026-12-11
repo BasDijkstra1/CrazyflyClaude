@@ -138,7 +138,7 @@ export function renderDecks(name, t) {
     const idle = t.status === 'connected' && t.mode === 'idle' && !(r && r.busy);
     return `<div class="deck"><b>${esc(dk.label)}</b>
       <button class="btn btn-sm" data-test="${dk.id}" data-kind="${dk.test || ''}" ${idle ? '' : 'disabled'}>${r && r.busy ? 'Bezig…' : 'Test'}</button>
-      <div class="res ${cls}">${esc(text)}</div></div>`;
+      <div class="res ${cls}">${esc(text).replace(/\/handleiding\/[\w\-]+(?:\.md)?(?:#[\w\-]+)?/g, u => `<a class="manual-link" href="${u}">dit hoofdstuk</a>`)}</div></div>`;
   }).join('') || (live ? '<div class="muted small">Geen decks gevonden</div>' : '');
   if ($('deck-list').dataset.html !== html) { $('deck-list').dataset.html = html; $('deck-list').innerHTML = html; }
 

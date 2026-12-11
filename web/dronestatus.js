@@ -2,11 +2,11 @@
 // De kleur komt van de server (core/sensors.py drone_health); hier komt alleen "Script actief" bij.
 
 export const SCRIPT_HEALTH = {
-  level: 'script', label: 'Script actief',
+  level: 'script', label: 'Script actief', short: 'script actief',
   why: 'Een script gebruikt de Crazyradio, dus het paneel ziet de drone nu niet. Wacht tot het script klaar is, of druk op Stop.',
   page: '08-scripts.md#paneel-en-scripts-het-verschil',
 };
-const OFF = { level: 'off', label: 'offline', why: 'Niet verbonden met het paneel. Klik op Verbinden.', page: null };
+const OFF = { level: 'off', label: 'offline', short: 'niet verbonden', why: 'Niet verbonden met het paneel. Klik op Verbinden.', page: null };
 
 export const healthOf = (t, scriptBusy) => scriptBusy ? SCRIPT_HEALTH : (t && t.health) || OFF;
 
@@ -22,13 +22,13 @@ function openPop(btn, name, h) {
   pop.className = 'dstat-pop';
   pop.dataset.d = name;
   pop.innerHTML = `<b>Drone ${esc(name)}: ${esc(h.label)}</b><p>${esc(h.why)}</p>` +
-    (h.page ? `<a href="/handleiding/${esc(h.page)}" target="_blank" rel="noopener">Lees meer in de handleiding</a>` : '');
+    (h.page ? `<a class="manual-link" href="/handleiding/${esc(h.page)}">Lees meer in de handleiding</a>` : '');
   document.body.appendChild(pop);
   const r = btn.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
   pop.style.top = `${r.bottom + 6}px`;
 }
-document.addEventListener('click', e => { if (!e.target.closest('.dstat, .dstat-pop')) closePop(); });
+document.addEventListener('click', e => { if (!e.target.closest('.dstat') && (!e.target.closest('.dstat-pop') || e.target.closest('a'))) closePop(); });
 
 // drones: {naam: health}. Alleen opnieuw tekenen als er iets veranderd is (anders sluit de uitleg bij elke tik).
 export function renderStatusBar(el, drones, scriptBusy) {
@@ -43,9 +43,18 @@ export function renderStatusBar(el, drones, scriptBusy) {
     b.className = `dstat dstat-${h.level}`;
     b.title = h.why;
     b.setAttribute('aria-label', `Drone ${n}: ${h.label}. ${h.why}`);
-    b.innerHTML = `<span class="dstat-n">${esc(n)}</span><i class="dstat-dot" aria-hidden="true"></i><span>${esc(h.label)}</span>`;
+    b.innerHTML = `<i class="dstat-dot" aria-hidden="true"></i><span class="dstat-t"><span class="dstat-full">Drone ${esc(n)}: </span>` +
+      `<span class="dstat-short">${esc(n)}: </span>${esc(h.short || h.label)}</span>`;
     b.addEventListener('click', () => openPop(b, n, h));
     return b;
   }));
   if (pop && !items.some(([n]) => n === pop.dataset.d)) closePop();
+  fit(el);
 }
+
+// Past het niet op één regel, dan alleen "A: tekst" (de rest staat bij hover); de balk gaat nooit over twee regels.
+function fit(el) {
+  el.classList.remove('compact');
+  if (el.scrollWidth > el.clientWidth) el.classList.add('compact');
+}
+window.addEventListener('resize', () => document.querySelectorAll('.drone-status').forEach(fit));

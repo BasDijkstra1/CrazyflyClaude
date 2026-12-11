@@ -89,40 +89,43 @@ def drone_health(status, sv, vbat, link, battery_min, takeoff_min):
     Geeft {"level": off|ok|warn|crit|fly, "label", "why" (één zin met wat te doen), "page" (handleiding of None)}.
     Rood (crit): drone moet uit en aan. Oranje (warn): snel op te lossen. Groen: klaar (niet gearmd is normaal: het paneel en de scripts armen zelf bij het opstijgen). Blauw: vliegt. Grijs: offline.
     """
-    def out(level, why, page=None, label=None):
-        return {"level": level, "label": label or HEALTH_LABELS[level], "why": why, "page": page}
+    def out(level, why, page=None, label=None, short=None):
+        # short: wat er aan de hand is in gewone woorden (max ~30 tekens), voor de bovenbalk
+        return {"level": level, "label": label or HEALTH_LABELS[level], "why": why, "page": page, "short": short}
 
     if status in ("offline", "error"):
         return out("off", "Niet verbonden met het paneel. Klik op Verbinden." if status == "offline" else
                    "Verbinden mislukt. Controleer of de drone aan staat en de Crazyradio goed zit.",
-                   "05-verbinden.md#geen-drone-in-de-lijst")
+                   "05-verbinden.md#geen-drone-in-de-lijst",
+                   short="niet verbonden" if status == "offline" else "verbinden mislukt")
     if status == "connecting":
-        return out("off", "Bezig met verbinden…", None, "verbinden")
+        return out("off", "Bezig met verbinden…", None, "verbinden", "bezig met verbinden")
     if status == "reconnecting":
         return out("warn", "De verbinding viel weg, het paneel verbindt opnieuw. Wacht even.",
-                   "05-verbinden.md#geen-drone-in-de-lijst", "Opnieuw")
+                   "05-verbinden.md#geen-drone-in-de-lijst", "Opnieuw", "verbinding weg, herstelt")
     if sv is not None:
         if sv["locked"]:
-            return out("crit", "De firmware is vergrendeld. Zet de drone uit en weer aan.", "10-problemen.md")
+            return out("crit", "De firmware is vergrendeld. Zet de drone uit en weer aan.", "10-problemen.md",
+                       short="vergrendeld – zet hem uit en aan")
         if sv["tumbled"]:
             return out("crit", "De drone ligt scheef of op zijn kop. Zet hem plat neer en zet hem uit en weer aan.",
-                       "10-problemen.md")
+                       "10-problemen.md", short="ligt scheef – zet hem uit en aan")
         if not sv["can_be_armed"] and not (sv["armed"] or sv["can_fly"] or sv["flying"]):
             return out("crit", "De firmware-controle is niet gehaald (bijvoorbeeld een deck dat los zit). "
-                       "Controleer de decks en zet de drone uit en weer aan.", "01-de-drone.md#decks-monteren")
+                       "Controleer de decks en zet de drone uit en weer aan.", "01-de-drone.md#decks-monteren", short="firmwarefout – zet uit en aan")
     if status in ("flying", "mission") or (sv is not None and sv["flying"]):
         low = vbat and vbat < battery_min + 0.15
         if low:
-            return out("warn", "De accu is bijna leeg. Land nu.", "03-accu-en-lampjes.md#laden", "Accu")
-        return out("fly", "De drone vliegt.", "06-vliegen.md#landen")
+            return out("warn", "De accu is bijna leeg. Land nu.", "03-accu-en-lampjes.md#laden", "Accu", "accu bijna leeg – land nu")
+        return out("fly", "De drone vliegt.", "06-vliegen.md#landen", short="vliegt")
     if status == "testing":
-        return out("fly", "Motortest bezig.", None, "Test")
+        return out("fly", "Motortest bezig.", None, "Test", "motortest bezig")
     if sv is not None and sv["crashed"]:
         return out("warn", "De firmware denkt dat de drone gecrasht is. Zet hem recht neer, het paneel probeert te "
-                   "herstellen (crash recovery). Lukt het niet: uit en aan.", "10-problemen.md", "Crash")
+                   "herstellen (crash recovery). Lukt het niet: uit en aan.", "10-problemen.md", "Crash", "crash – zet hem recht neer")
     if vbat and vbat < takeoff_min:
-        return out("warn", "De accu is te laag om op te stijgen. Laad hem op.", "03-accu-en-lampjes.md#laden", "Accu")
+        return out("warn", "De accu is te laag om op te stijgen. Laad hem op.", "03-accu-en-lampjes.md#laden", "Accu", "accu bijna leeg")
     if link is not None and link < 50:
         return out("warn", "De radioverbinding is zwak. Zet de Crazyradio dichterbij.",
-                   "05-verbinden.md#geen-drone-in-de-lijst", "Zwak")
-    return out("ok", "Verbonden en klaar om te vliegen.", "06-vliegen.md#voor-de-start")
+                   "05-verbinden.md#geen-drone-in-de-lijst", "Zwak", "verbinding zwak")
+    return out("ok", "Verbonden en klaar om te vliegen.", "06-vliegen.md#voor-de-start", short="klaar om te vliegen")

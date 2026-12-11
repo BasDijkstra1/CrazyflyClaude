@@ -1,4 +1,5 @@
 import { sfx } from './sfx.js';
+import { setLinkedText } from './links.js';
 // Buzz in het paneel.
 //  - Snelle vraag: klik op Buzz rechtsonder, typ je vraag; het antwoord komt in de tekstballon.
 //  - Chat met Buzz: knop bovenin (links naast Handleiding) opent een apart chatvenster
@@ -71,7 +72,7 @@ function render() {
   for (const h of history) {
     const el = document.createElement('div');
     el.className = 'buzz-msg ' + h.who;
-    el.textContent = h.text;             // altijd als tekst, nooit als HTML
+    setLinkedText(el, h.text);           // altijd als tekst, nooit als HTML; alleen /handleiding/… wordt een link
     log.appendChild(el);
   }
   if (busy) {

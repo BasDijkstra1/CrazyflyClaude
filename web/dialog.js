@@ -1,3 +1,4 @@
+import { setLinkedText } from './links.js';
 // Eigen dialoogvensters in plaats van confirm(), prompt() en alert() van de browser.
 // In de kioskmodus van Firefox (volledig scherm) blijven die browservensters soms onzichtbaar,
 // terwijl ze de hele pagina blokkeren: dan lijkt het paneel vast te lopen.
@@ -21,7 +22,7 @@ function build(text, { input = null, ok = 'OK', cancel = 'Annuleren', danger = f
           <button class="btn ${danger ? 'btn-danger' : 'btn-primary'} dlg-ok"></button>
         </div>
       </div>`;
-    wrap.querySelector('.dlg-text').textContent = text;
+    setLinkedText(wrap.querySelector('.dlg-text'), text);
     wrap.querySelector('.dlg-ok').textContent = ok;
     if (cancel) wrap.querySelector('.dlg-cancel').textContent = cancel;
     const field = wrap.querySelector('.dlg-input');
@@ -73,7 +74,7 @@ export function notify(text, level = 'error') {
     if (last && last.dataset.text === text) {          // dezelfde melding nog eens: teller ophogen
       const n = Number(last.dataset.n || 1) + 1;
       last.dataset.n = n;
-      last.textContent = `${text} (${n}×)`;
+      setLinkedText(last, `${text} (${n}×)`);
     } else {
       addNotice(text, level);
     }
@@ -115,6 +116,6 @@ function addNotice(t, lv) {
   const li = document.createElement('li');
   li.className = lv;
   li.dataset.text = t;
-  li.textContent = t;
+  setLinkedText(li, t);
   notice.list.appendChild(li);
 }

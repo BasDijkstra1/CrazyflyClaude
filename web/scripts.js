@@ -1,5 +1,6 @@
 // Python-editor: scripts schrijven, opslaan en uitvoeren, met console en noodstop.
 import { ask, tell } from './dialog.js';
+import { setLinkedText } from './links.js';
 import { getMode, onMode } from './mode.js';
 import { initCommandos } from './commandos.js';
 
@@ -193,7 +194,7 @@ async function run(freeRadio, simulate) {
 function line(kind, text, t) {
   const el = document.createElement('div');
   el.className = 'cl cl-' + kind;
-  el.textContent = (t !== undefined ? `[${t.toFixed(1).padStart(5)}s] ` : '') + text;
+  setLinkedText(el, (t !== undefined ? `[${t.toFixed(1).padStart(5)}s] ` : '') + text);
   const box = $('console');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   box.appendChild(el);
@@ -303,7 +304,8 @@ let lostDrones = [];
 function showLost(names) {
   lostDrones = names || [];
   $('sc-lost').classList.toggle('hidden', !lostDrones.length);
-  $('sc-lost-text').textContent = lostDrones.length ? `Drone ${lostDrones.join(', ')} is niet meer verbonden met het paneel.` : '';
+  $('sc-lost-text').textContent = '';
+  if (lostDrones.length) setLinkedText($('sc-lost-text'), `Drone ${lostDrones.join(', ')} is niet meer verbonden met het paneel. Zie de handleiding: /handleiding/05-verbinden.md#geen-drone-in-de-lijst`);
 }
 
 export function onScriptMessage(msg) {
