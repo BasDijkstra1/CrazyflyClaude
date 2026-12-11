@@ -106,3 +106,9 @@ Doel: in het Les-paneel controleren: (1) lijst begint met Les 1 = Fly en toont g
 Scope: alleen testen.
 Klaar als: alle vier gezien.
 Test: zie Doel.
+
+#023 | Handmatig testen Les-paneel 0.9.9 (--sim) | Status: open
+Doel: controleren: (1) elke les opent bij stap 1, ook met voortgang; (2) knop "Verder bij stap X" bovenaan de kaart gaat naar de eerste open stap en verdwijnt als je er bent; (3) na herladen opent de lessenlijst, niet de laatste les; (4) groen vinkje bij de titel en in het bolletje, met animatie bij afronden en zonder bij terugkijken, voor checklist, automatische stap (usb/verbinden/noodstop) en uitleg na Volgende; (5) laatste stap: grote knop "Les afsluiten", grijs met "Nog X stappen open" + knop naar de eerste open stap; na klikken confetti, Buzz feest (in dock alleen confetti), geluid, na 2 s terug naar de lijst met ✓ bij de les; (6) lessenlijst: ✓ bij voltooide les, "3 van 12" bij halve; (7) verbinding weg in een eerdere stap: paneel gaat terug naar die stap, nooit vooruit.
+Scope: alleen testen; niet in een browser bekeken.
+Klaar als: alle zeven gezien.
+Test: python start_interface.py --sim, Les-paneel openen.

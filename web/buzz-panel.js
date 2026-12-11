@@ -282,6 +282,11 @@ function welcome(buzz) {
 }
 
 function hostEvents(buzz) {
+  window.addEventListener('cf-les-klaar', () => {            // les afgesloten: Buzz is blij; in zijn dock blijft hij, daar alleen feestdeeltjes
+    if (!bridge) return;
+    fx(buzz, 'confetti', { count: 40, duration: 2000, intensity: 1.3 }, 'celebration');
+    if (!docked) safeCall(() => { void buzz.celebrate(); });
+  });
   window.addEventListener('cf-flight', e => {
     flightQuiet = !!e.detail.flying;
     applyQuiet();

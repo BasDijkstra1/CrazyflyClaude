@@ -304,12 +304,33 @@ function buildSide() {
   R.side.replaceChildren(rail);
 }
 
+// Volgende: een uitlegstap telt als gedaan zodra de student verder gaat. Op de laatste stap sluit de knop de les af.
+const openSteps = (l, last) => l.steps.filter((x, i) => !settled(l, x) && !(last && i === l.steps.length - 1 && x.kind === 'uitleg'));
+let closing = false;
+async function next() {
+  const l = lesson(), s = stepOf(l, si);
+  const last = si >= l.steps.length - 1;
+  if (last && (closing || openSteps(l, true).length)) return;
+  if (s.kind === 'uitleg' && !status(l, s)) {
+    if (!reducedMotion()) popAt[l.lesson_id + '/' + si] = performance.now();
+    await save(l, s, 'gedaan');
+  }
+  if (!last) { go(si + 1); return; }
+  closing = true;                                       // les afgerond: feest, daarna terug naar de lessenlijst
+  sfx.play('les_klaar'); finEffect();
+  window.dispatchEvent(new CustomEvent('cf-les-klaar', { detail: { lesson_id: l.lesson_id } }));
+  patch();
+  setTimeout(() => { closing = false; if (view === 'les') { setView('list'); patch(); } }, 2000);
+}
+
 function buildCard() {
   hintReset(true);                       // nieuwe stap: teller opnieuw, hints opnieuw vanaf de eerste
   const l = lesson(), s = stepOf(l, si);
   const card = h('section', { class: 'cur-card' });
   const c = R.card = { s };
-  card.append(h('h2', {}, s.titel));
+  c.tick = h('span', { class: 'cur-tick hidden', 'aria-hidden': 'true' });
+  c.resume = h('button', { class: 'btn btn-sm cur-resume hidden', onclick: () => go(c.resumeTo) });
+  card.append(c.resume, h('h2', {}, c.tick, s.titel));
   for (const m of s.media) {
     const url = mediaUrl(l.lesson_id, m.src);
     card.append(m.type === 'video'
@@ -331,7 +352,7 @@ function buildCard() {
   c.bNow = h('button', { class: 'btn btn-sm hidden', onclick: () => go(si + 1) }, 'Nu door');
   c.bStay = h('button', { class: 'btn btn-ghost btn-sm hidden', onclick: () => { stay = true; patch(); } }, 'Blijf hier');
   c.bPrev = h('button', { class: 'btn btn-ghost btn-sm', onclick: () => go(si - 1) }, '← Vorige');
-  c.bNext = h('button', { class: 'btn btn-sm', onclick: () => go(si + 1) }, 'Volgende →');
+  c.bNext = h('button', { class: 'btn btn-sm', onclick: next }, 'Volgende →');
   c.hint = h('span', { class: 'muted hidden' }, 'Rond deze stap eerst af.');
   c.msg = h('p', { class: 'cur-msg' });
   c.tip = h('p', { class: 'cur-tip hidden', title: 'Klik om te sluiten', onclick: () => hintClear() });
@@ -371,13 +392,25 @@ function patch() {
   const auto = !!(s.veilig_doorgaan && st === 'gedaan' && !stay && si < l.steps.length - 1);
   setHidden(c.auto, !auto); setHidden(c.bNow, !auto); setHidden(c.bStay, !auto);
   setDisabled(c.bPrev, si === 0);
-  setDisabled(c.bNext, si >= l.steps.length - 1 || !settled(l, s));
+  const last = si >= l.steps.length - 1;
+  const rest = openSteps(l, true);
+  c.bNext.classList.toggle('cur-close', last);
+  setText(c.bNext, !last ? 'Volgende →' : rest.length ? `Nog ${rest.length} ${rest.length === 1 ? 'stap' : 'stappen'} open` : 'Les afsluiten');
+  setDisabled(c.bNext, last ? (rest.length > 0 || closing) : !settled(l, s));
+  const open = l.steps.findIndex(x => !settled(l, x)), pop0 = popAt[l.lesson_id + '/' + si];
+  c.resumeTo = open;
+  setHidden(c.resume, !(open > si && !(last && open === si)));
+  setText(c.resume, last && rest.length ? `Naar stap ${l.steps.indexOf(rest[0]) + 1}` : `Verder bij stap ${open + 1}`);
+  if (last && rest.length) { c.resumeTo = l.steps.indexOf(rest[0]); setHidden(c.resume, false); }
+  const tk = st === 'gedaan' ? '✓' : st === 'overgeslagen' ? '↷' : '';
+  setText(c.tick, tk); setHidden(c.tick, !tk);
+  const tcls = 'cur-tick' + (st === 'overgeslagen' ? ' skipped' : '') + (st === 'gedaan' && performance.now() - (pop0 || -1e9) < 600 ? ' pop' : '') + (tk ? '' : ' hidden');
+  if (c.tick.className !== tcls) c.tick.className = tcls;
   setHidden(c.hint, !(!settled(l, s) && si < l.steps.length - 1));
   setText(c.msg, saveFail ? 'Voortgang kon niet worden opgeslagen.' : msg);
   if (c.vals) for (const k of s.meter) setText(c.vals[k], meterValue(k));
 }
 
-const CUR_KEY = 'cf-les-cur';
 const lesNr = l => { const m = /(\d+)$/.exec(l.lesson_id); return m ? Number(m[1]) : null; };   // level-1 = Les 1 (level-0 staat niet in het Les-paneel)
 
 function buildList() {
@@ -398,7 +431,9 @@ function patchList() {
   data.lessen.forEach((l, i) => {
     const r = R.rows[i]; if (!r) return;
     const n = l.steps.filter(s => status(l, s)).length;
-    setText(r.count, `${n}/${l.steps.length}`);
+    const klaar = l.steps.length > 0 && n === l.steps.length;
+    setText(r.count, klaar ? '✓' : `${n} van ${l.steps.length}`);
+    r.count.classList.toggle('cur-klaar', klaar);
     const w = l.steps.length ? Math.round(100 * n / l.steps.length) + '%' : '0%';
     if (r.fill.style.width !== w) r.fill.style.width = w;
   });
@@ -407,12 +442,11 @@ function patchList() {
 function setView(v) {
   view = v;
   setHidden(R.list, v !== 'list'); setHidden(R.les, v !== 'les'); setHidden(R.back, v !== 'les');
-  try { localStorage.setItem(CUR_KEY, v === 'les' ? lesson().lesson_id : ''); } catch (e) { /* geen opslag: dan niet onthouden */ }
 }
 
 function openLes(i) {
   li = i; const l = lesson();
-  si = Math.min(firstBlocked(l), l.steps.length - 1);
+  si = 0;                                  // een les opent altijd bij stap 1; "Verder bij stap X" springt naar de eerste open stap
   stay = false; doneAt = 0; msg = '';
   buildSide(); buildCard(); setView('les'); patch();
 }
@@ -420,10 +454,7 @@ function openLes(i) {
 function build() {
   buildList();
   if (!data.lessen.length) return setView('list');
-  let want = '';
-  try { want = localStorage.getItem(CUR_KEY) || ''; } catch (e) { /* standaard: de lijst */ }
-  const i = data.lessen.findIndex(l => l.lesson_id === want);
-  if (i >= 0) openLes(i); else { setView('list'); patch(); }
+  setView('list'); patch();                // de app opent de lessenlijst, niet de laatst geopende les
 }
 
 // ---------------------------------------------------------------- afbeelding groot
@@ -478,7 +509,6 @@ async function load() {
     data = await (await fetch('/api/cursus')).json();
     progress = await (await fetch('/api/cursus/voortgang')).json();
   } catch (e) { data = { lessen: [], events: {}, stable_s: 2, auto_next_s: 10 }; }
-  if (data.lessen.length) si = Math.min(firstBlocked(data.lessen[0]), data.lessen[0].steps.length - 1);
   build();
 }
 
