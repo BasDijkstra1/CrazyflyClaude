@@ -112,3 +112,9 @@ Doel: controleren: (1) elke les opent bij stap 1, ook met voortgang; (2) knop "V
 Scope: alleen testen; niet in een browser bekeken.
 Klaar als: alle zeven gezien.
 Test: python start_interface.py --sim, Les-paneel openen.
+
+#024 | Handmatig testen 0.9.10 | Status: open
+Doel: (1) lessen noemen "de app", geen oude appnaam (Les-paneel doorlezen: eerste les, noodstop-stap, accustap); (2) /admin: inloggen met het vaste wachtwoord lukt op een laptop met een oud eigen wachtwoord; (3) Admin-pagina toont "centraal ingesteld en kan hier niet worden gewijzigd" en geen wijzigformulier; (4) met deploy/admin_preset.json geldt het preset-wachtwoord.
+Scope: alleen testen.
+Klaar als: alle vier gezien.
+Test: python start_interface.py, /admin.

@@ -25,11 +25,12 @@ SWITCH.forEach(id => $(id).addEventListener('click', () => setSwitch(id, !getSwi
 
 // ---------- inloggen
 
-let managed = false;
+let managed = false, fixed = false;
 
 async function init() {
   const st = await (await fetch('/api/admin/status')).json();
   managed = !!st.managed;
+  fixed = !!st.fixed;
   if (st.logged_in) return load();
   $('auth').classList.remove('hidden');
   $('panels').classList.add('hidden');
@@ -85,7 +86,9 @@ async function load() {
   const s = data.settings;
   [...TEXT, ...NUM].forEach(k => { $(k).value = s[k]; });
   SWITCH.forEach(k => setSwitch(k, !!s[k]));
-  $('pw-managed').hidden = !managed;
+  $('pw-managed').hidden = !managed || fixed;
+  $('pw-fixed').hidden = !fixed;
+  $('pw-form').hidden = fixed;
   $('panels').classList.remove('hidden');
   $('logout').classList.remove('hidden');
   loadDrones();

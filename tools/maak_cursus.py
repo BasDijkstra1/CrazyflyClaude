@@ -44,7 +44,8 @@ LEVEL0_SAFETY = {"safety", "hardware-checkpoint", "stap-4", "stap-9"}
 LEVEL0_VIDEOS = {"stap-2": ["install-motor-cable", "install-motor-screws"], "stap-3": ["install-prop", "detach-prop"],
                  "stap-4": ["install-prop-guards", "detach-prop-guards"], "stap-5": ["battery-foam"],
                  "stap-6": ["install-pin-headers"], "stap-8": ["battery-install"], "stap-9": ["power-on-button"]}
-RENAMES = (("DCC Studio", "DCC26"), ("Crazyfly Coding", "DCC26"), ("Studio", "DCC26"), ("Mission Control", "het Panel"))
+APP_NAAM = "de app"     # hoe de lessen de app noemen; hier aanpassen (aan het begin van een zin: hoofdletter)
+RENAMES = (("DCC Studio", APP_NAAM), ("Crazyfly Coding", APP_NAAM), ("Studio", APP_NAAM), ("Mission Control", "het Panel"))
 
 IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 
@@ -55,6 +56,8 @@ PLAATS_RE = re.compile(r"\[[^\[\]]*TOEVOEGEN[^\[\]]*\]")
 
 def clean(text):
     for a, b in RENAMES:
+        if b[:1].islower():       # aan het begin van een zin of regel een hoofdletter
+            text = re.sub(r"(^|[.!?:]\s+|\n\s*(?:[-*]\s+)?)" + re.escape(a), lambda m: m.group(1) + b[:1].upper() + b[1:], text)
         text = text.replace(a, b)
     text = PLAATS_RE.sub("", text)
     text = re.sub(r"\n{3,}", "\n\n", text)

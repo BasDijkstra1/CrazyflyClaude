@@ -103,7 +103,7 @@ het alleen de oude onderdelen, installeert de nieuwe versie in `~/CrazyflyCoding
 Probeer eerst met `| bash -s -- --droogloop` om te zien wat er zou gebeuren. Niet tijdens een vlucht.
 
 Daarna de laptop één keer herstarten. Een eigen gedeeld admin-wachtwoord (`deploy/admin_preset.json`)
-zet je er met een USB-stick bij; zonder dat bestand geldt het standaardwachtwoord.
+zet je er met een USB-stick bij; zonder dat bestand geldt het vaste wachtwoord van de app, dat op de admin-pagina niet te wijzigen is.
 
 ## Oefenen zonder drone
 

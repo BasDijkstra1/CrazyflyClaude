@@ -23,9 +23,10 @@ ADMIN_FILE = os.environ.get("CF_ADMIN_FILE") or os.path.join(config.ROOT, "admin
 # admin-pagina schrijft de nieuwe hash in dat bestand; kopieer het dan naar de andere laptops.
 # Andere sleutels in dat bestand (bijv. manual_url) zijn de standaardwaarden.
 PRESET_FILE = os.environ.get("CF_ADMIN_PRESET") or os.path.join(config.ROOT, "deploy", "admin_preset.json")
-# Standaard admin-wachtwoord (alleen de hash). Geldt zolang er geen eigen wachtwoord is ingesteld.
-# Wijzigen kan op de admin-pagina. Voor de tests staat het uit met CF_NO_DEFAULT_PASSWORD=1.
-DEFAULT_PASSWORD_HASH = "scrypt$16384$8$1$b3a4dc15e5dd6ef93310d33acd45e913$f5fcc7d2be60c957c50582b04c69c855f834deedd6a8eae8561169bf6e4328df"
+# Vast admin-wachtwoord voor alle laptops (alleen de hash). Het geldt ook als er lokaal eerder een ander wachtwoord is
+# ingesteld; alleen deploy/admin_preset.json gaat ervoor. Het kan niet op de admin-pagina worden gewijzigd.
+# Voor de tests staat het uit met CF_NO_DEFAULT_PASSWORD=1.
+DEFAULT_PASSWORD_HASH = "scrypt$16384$8$1$b8bf7c4c72596abad17743e1b190fc28$af7071e9f2b5668a847a8e2fa733ce01f1a034c041acf2905af778bf3421e8c0"
 USE_DEFAULT_PASSWORD = not os.environ.get("CF_NO_DEFAULT_PASSWORD")
 SESSION_SECONDS = 8 * 3600
 MIN_PASSWORD = 8
@@ -162,6 +163,7 @@ _sessions = {}            # token -> verloopt op
 _fails = {"count": 0, "until": 0.0}
 _data = {}
 _managed = False
+_fixed = False
 OLD_MANUAL_URL = "https://www.bitcraze.io/documentation/tutorials/"
 MULTI_MAX = 9             # zoveel drones met "Meerdere drones gebruiken" (toetsen 1 t/m 9 kiezen een drone)
 limit_notes = []          # wat er door nieuwe plafonds is teruggezet (voor het logboek)
@@ -216,7 +218,7 @@ def _read_json(path):
 
 
 def load():
-    global _data, _managed
+    global _data, _managed, _fixed
     raw = _read_json(ADMIN_FILE)
     preset = _read_json(PRESET_FILE)
     if "multi_drone" not in raw and "second_drone" in raw:      # oude naam van deze schakelaar
@@ -225,9 +227,8 @@ def load():
     if _data["manual_url"] == OLD_MANUAL_URL:          # oude standaard: nu de eigen handleiding
         _data["manual_url"] = DEFAULTS["manual_url"]
     _managed = bool(preset.get("password_hash"))
-    _data["password_hash"] = preset["password_hash"] if _managed else raw.get("password_hash", "")
-    if not _data["password_hash"] and USE_DEFAULT_PASSWORD:
-        _data["password_hash"] = DEFAULT_PASSWORD_HASH
+    _fixed = USE_DEFAULT_PASSWORD and not _managed
+    _data["password_hash"] = preset["password_hash"] if _managed else DEFAULT_PASSWORD_HASH if _fixed else raw.get("password_hash", "")
     _push()
     return _data
 
@@ -236,6 +237,11 @@ def _push():
     """Instellingen van Admin die de rest van het programma moet weten."""
     config.set_drone_max(MULTI_MAX if _data.get("multi_drone") else 1)
     limit_notes[:] = config.set_limits({LIMIT_KEYS[k]: _data[k] for k in LIMIT_KEYS})
+
+
+def fixed():
+    """True als het vaste wachtwoord geldt (geen preset): het kan niet worden gewijzigd."""
+    return _fixed
 
 
 def managed():
@@ -366,6 +372,8 @@ def _write_preset(new_hash):
 
 
 def set_password(password):
+    if _fixed:
+        return "Het wachtwoord is centraal ingesteld en kan hier niet worden gewijzigd"
     if len(password) < MIN_PASSWORD:
         return f"Het wachtwoord moet minstens {MIN_PASSWORD} tekens hebben"
     new_hash = hash_password(password)

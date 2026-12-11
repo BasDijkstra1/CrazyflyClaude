@@ -102,7 +102,7 @@
       "id": "estop-training",
       "heading": "6. Oefen de noodstop",
       "estimated_minutes": 1,
-      "activity": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in DCC26 (rode knop). De stap gaat door zodra de app de noodstop ziet.",
+      "activity": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in de app (rode knop). De stap gaat door zodra de app de noodstop ziet.",
       "ui_notes": "Twee onafhankelijke oefenchecks (Space, controller-noodstop). Gebruik een geïsoleerde inputtrainer met geblokkeerde hardware-uitvoer; oefen geen motoractivering. Na elke echte knopinput groen met tekst en bevestiging. Druk vanuit checklist/iframe moet niet per ongeluk normale UI-acties veroorzaken. In vlucht moet noodstop onafhankelijk bereikbaar zijn; toetsfocus/modals/iframe testen. Y voorlopig; mapping valideren. Leg verschil vast tussen Studio emergency (missie afbreken en landen) en afzonderlijke motorstop/kill (valrisico). Geen oefening die live emergency vervangt.",
       "checkpoint": {
         "type": "manual",

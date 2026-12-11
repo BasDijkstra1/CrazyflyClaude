@@ -85,10 +85,9 @@ journalctl -u crazyfly-coding -f          # logboek
 sudo systemctl restart crazyfly-coding    # na het wijzigen van poort of luisteradres
 ```
 
-**Admin-wachtwoord:** zolang je niets instelt, geldt op elke laptop het standaardwachtwoord dat Bas heeft
-gekozen (in de code staat alleen de hash). Wijzigen kan op de admin-pagina onder Wachtwoord wijzigen;
-dat geldt dan alleen op die laptop. Een bestand `deploy/admin_preset.json` (zie hieronder) gaat voor
-het standaardwachtwoord.
+**Admin-wachtwoord:** op elke laptop geldt hetzelfde vaste wachtwoord dat Bas heeft gekozen (in de code staat
+alleen de hash), ook als daar eerder een ander wachtwoord was ingesteld. Het kan niet op de admin-pagina
+worden gewijzigd. Alleen een bestand `deploy/admin_preset.json` (zie hieronder) gaat voor het vaste wachtwoord.
 
 **Voor meerdere laptops met een eigen gedeeld wachtwoord:**
 
@@ -182,8 +181,8 @@ Kies in de tab **Scripts** een bestand of maak er een met **Nieuw**. `Ctrl+S` sl
 
 ### Admin
 
-De eerste keer vraagt `/admin` om een wachtwoord te kiezen (minstens 8 tekens). Het wordt
-alleen als hash (scrypt) bewaard in `admin.json`. Na 5 foute pogingen is inloggen een minuut
+Het admin-wachtwoord is vast (zie Admin-wachtwoord hierboven). Alleen bij een eigen preset wordt het als
+hash (scrypt) bewaard. Na 5 foute pogingen is inloggen een minuut
 geblokkeerd. Je vergeet het wachtwoord? Stop het paneel, verwijder `admin.json` en kies een nieuw
 wachtwoord (de overige admin-instellingen zijn dan ook weer standaard).
 

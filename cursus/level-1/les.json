@@ -34,7 +34,7 @@
    "id": "equipment",
    "kind": "uitleg",
    "titel": "Benodigdheden",
-   "tekst": "- Jouw genummerde Bitcraze Crazyflie 2.1 Brushless met prop guards, accu en Flow deck v2.\n- Crazyradio 2.0 en 8BitDo Ultimate 2C Wired Controller met USB-kabel.\n- Cursuslaptop met DCC26 en vooraf geteste firmware.\n- Speelmat met zichtbaar vloerpatroon en een door de docent vrijgegeven vlieggebied.",
+   "tekst": "- Jouw genummerde Bitcraze Crazyflie 2.1 Brushless met prop guards, accu en Flow deck v2.\n- Crazyradio 2.0 en 8BitDo Ultimate 2C Wired Controller met USB-kabel.\n- Cursuslaptop met de app en vooraf geteste firmware.\n- Speelmat met zichtbaar vloerpatroon en een door de docent vrijgegeven vlieggebied.",
    "media": [],
    "event": null,
    "veilig_doorgaan": false,
@@ -92,7 +92,7 @@
    "id": "estop-training",
    "kind": "automatisch",
    "titel": "Oefen de noodstop",
-   "tekst": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in DCC26 (rode knop). De stap gaat door zodra de app de noodstop ziet.",
+   "tekst": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in de app (rode knop). De stap gaat door zodra de app de noodstop ziet.",
    "media": [],
    "event": "emergency_pressed",
    "veilig_doorgaan": false,
@@ -213,7 +213,7 @@
    "id": "connect",
    "kind": "automatisch",
    "titel": "Verbind je eigen Crazyflie",
-   "tekst": "Zet je drone aan en wacht tot de opstart klaar is. In het Panel zie je welke drones online of beschikbaar zijn. Zoek jouw setnummer en verbind alleen die drone. DCC26 kan uiteindelijk meerdere drones beheren, maar voor deze les gebruik je er precies één.",
+   "tekst": "Zet je drone aan en wacht tot de opstart klaar is. In het Panel zie je welke drones online of beschikbaar zijn. Zoek jouw setnummer en verbind alleen die drone. De app kan uiteindelijk meerdere drones beheren, maar voor deze les gebruik je er precies één.",
    "media": [
     {
      "type": "image",
@@ -241,7 +241,7 @@
    "id": "flow-check",
    "kind": "automatisch",
    "titel": "Controleer de Flow deck",
-   "tekst": "Controleer in DCC26 of de Flow deck v2 herkend wordt en of de benodigde sensor- en positiegegevens beschikbaar zijn. Hover mode helpt alleen wanneer de drone bruikbare informatie heeft. Bij een waarschuwing ga je niet vliegen; vraag hulp.",
+   "tekst": "Controleer in de app of de Flow deck v2 herkend wordt en of de benodigde sensor- en positiegegevens beschikbaar zijn. Hover mode helpt alleen wanneer de drone bruikbare informatie heeft. Bij een waarschuwing ga je niet vliegen; vraag hulp.",
    "media": [],
    "event": "flow_deck_detected",
    "veilig_doorgaan": false,
@@ -256,7 +256,7 @@
    "id": "preflight",
    "kind": "checklist",
    "titel": "Laatste controle vóór opstijgen",
-   "tekst": "Leg de drone op de startplek, neus van je af. Controleer de onderstaande punten en kijk naar de actuele status in DCC26. Bijvoorbeeld: accuspanning 4,20 V. Dat is een voorbeeld, niet jouw gemeten waarde. DCC26 bepaalt met de geteste cursusconfiguratie of de accu voldoende geladen is om op te stijgen.",
+   "tekst": "Leg de drone op de startplek, neus van je af. Controleer de onderstaande punten en kijk naar de actuele status in de app. Bijvoorbeeld: accuspanning 4,20 V. Dat is een voorbeeld, niet jouw gemeten waarde. De app bepaalt met de geteste cursusconfiguratie of de accu voldoende geladen is om op te stijgen.",
    "media": [],
    "event": null,
    "veilig_doorgaan": false,
@@ -274,7 +274,7 @@
    "id": "takeoff",
    "kind": "veiligheid",
    "titel": "Je eerste take-off",
-   "tekst": "Kijk naar de drone. Druk op de in DCC26 aangegeven take-offknop (beoogd A). De Crazyflie stijgt gecontroleerd op naar de ingestelde oefenhoogte, voorlopig ongeveer 40 cm. Houd de sticks neutraal. Blijf op je observatieplek.",
+   "tekst": "Kijk naar de drone. Druk op de in de app aangegeven take-offknop (beoogd A). De Crazyflie stijgt gecontroleerd op naar de ingestelde oefenhoogte, voorlopig ongeveer 40 cm. Houd de sticks neutraal. Blijf op je observatieplek.",
    "media": [
     {
      "type": "image",
@@ -369,7 +369,7 @@
    "id": "height-flight",
    "kind": "veiligheid",
    "titel": "Hoogte aanpassen",
-   "tekst": "Beweeg de hoogtestick voorzichtig omhoog en daarna omlaag. De drone stijgt of daalt binnen de afgesproken hoogtezone. Laat de stick los om de hoogte ongeveer vast te houden. Blijf niet vlak boven de vloer hangen. Bekijk de gemeten hoogte in DCC26.",
+   "tekst": "Beweeg de hoogtestick voorzichtig omhoog en daarna omlaag. De drone stijgt of daalt binnen de afgesproken hoogtezone. Laat de stick los om de hoogte ongeveer vast te houden. Blijf niet vlak boven de vloer hangen. Bekijk de gemeten hoogte in de app.",
    "media": [
     {
      "type": "image",
@@ -388,7 +388,7 @@
    "id": "land",
    "kind": "veiligheid",
    "titel": "Land je drone",
-   "tekst": "Je hebt je eerste vlucht gemaakt! Druk op de aangegeven landingsknop (beoogd B). De Crazyflie landt gecontroleerd. Wacht tot de motoren uit zijn en DCC26 bevestigt dat de vlucht is beëindigd. Loop pas daarna naar de drone.",
+   "tekst": "Je hebt je eerste vlucht gemaakt! Druk op de aangegeven landingsknop (beoogd B). De Crazyflie landt gecontroleerd. Wacht tot de motoren uit zijn en de app bevestigt dat de vlucht is beëindigd. Loop pas daarna naar de drone.",
    "media": [
     {
      "type": "image",

@@ -293,7 +293,7 @@ async def script_stop(request):
 
 async def admin_status(request):
     return web.json_response({"has_password": admin.has_password(), "logged_in": is_admin(request),
-                              "managed": admin.managed()})
+                              "managed": admin.managed(), "fixed": admin.fixed()})
 
 
 def _login_response(token):

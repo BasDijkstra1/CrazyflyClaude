@@ -5,7 +5,8 @@ Eén admin-wachtwoord voor alle laptops vastleggen.
 
 Het maakt deploy/admin_preset.json met alleen de hash van het wachtwoord (scrypt, nooit het
 wachtwoord zelf). Kopieer daarna de hele map naar elke laptop (of alleen dat ene bestand naar
-deploy/ op elke laptop). Het wachtwoord kun je dan op de laptops zelf niet meer wijzigen.
+deploy/ op elke laptop). Het wachtwoord kun je dan op de laptops zelf niet meer wijzigen. Dit bestand gaat voor het vaste
+wachtwoord uit gui/admin.py.
 Andere sleutels die al in het bestand staan (bijv. "manual_url") blijven behouden en gelden
 als standaardwaarde op elke laptop.
 
