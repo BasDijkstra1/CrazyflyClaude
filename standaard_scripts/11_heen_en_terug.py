@@ -22,7 +22,7 @@ URI = cf_script.uri("A")
 
 with SyncCrazyflie(URI, cf=Crazyflie(rw_cache=cf_script.cache())) as scf:
     print("Armen...")
-    scf.cf.platform.send_arming_request(True)
+    cf_script.arm(scf)
     time.sleep(1.0)
     with MotionCommander(scf, default_height=HOOGTE) as mc:
         time.sleep(1)

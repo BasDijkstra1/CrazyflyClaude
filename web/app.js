@@ -261,7 +261,8 @@ function renderCard(name, t) {
   const live = LIVE.includes(t.status);
   const v = t.vbat_avg || t.vbat;
   const pct = battPct(v);
-  c.volt.textContent = live && v ? `${Math.round(pct * 100)}% · ${v.toFixed(2)} V` : '– V';
+  const lader = t.charge === 1 ? ' · ⚡ Laden' : t.charge === 2 ? ' · 🔌 Vol' : '';   // pm.state van de drone
+  c.volt.textContent = live && v ? `${Math.round(pct * 100)}% · ${v.toFixed(2)} V${lader}` : '– V';
   c.volt.title = 'Geschat uit de spanning van de 1S LiPo (350 mAh). Tijdens het vliegen zakt de spanning ' +
     'door de belasting, dan lijkt de accu leger dan hij is.';
   const bad = (t.checks || []).filter(i => !i.ok);

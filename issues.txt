@@ -70,3 +70,27 @@ Doel: Beslissen of lokale wijzigingen in gevolgde bestanden (zoals cursus/) bij 
 Scope: ontwerpkeuze; update.sh gebruikt "git checkout -f -B" voor een eerste update. data/ staat in .gitignore en blijft staan.
 Klaar als: de keuze is besloten en in de handleiding vermeld.
 Test: update.sh op een laptop met een gewijzigd cursus/-bestand.
+
+#017 | "Supervisor not defined" bij armen (0.9.7) | Status: open
+Doel: Armen werkt op alle cflib-versies.
+Scope: cf_script.arm/arm_cf/_cf_request probeert cf.supervisor en dan cf.platform; gui/drone_link.py en alle standaardscripts gebruiken dit.
+Klaar als: de fout is op de laptop waar hij optrad niet meer te zien.
+Test: oorzaak niet bewezen (de simulator heeft beide objecten, de fout is niet nagebootst). Opnieuw testen op een laptop waar het gebeurde: verbinden, armen, script 02.
+
+#018 | FOUTMELDINGEN.md: oorzaak voor oude meldingen (0.9.7) | Status: open
+Doel: Kolom oorzaak invullen voor de meldingen die al op main stonden.
+Scope: FOUTMELDINGEN.md sectie 3 heeft alleen locatie en tekst; oorzaak staat alleen bij de nieuwe meldingen.
+Klaar als: elke regel een oorzaak heeft.
+Test: nalezen.
+
+#019 | test_alles: xbox_controller_via_usb faalt op Windows (0.9.7) | Status: open
+Doel: Controleren of de test slaagt op Ubuntu.
+Scope: de test gebruikt os.mkfifo en het paneel os.killpg (ScriptRunner._kill_group); beide bestaan niet op Windows, dus ook "controllerknop start en stopt het open script" faalt daar. Geen codefout op Ubuntu.
+Klaar als: de test slaagt op Ubuntu.
+Test: python test_alles.py op de Ubuntu-pc.
+
+#020 | Handmatig testen van de 0.9.7-wijzigingen | Status: open
+Doel: De punten uit FOUTMELDINGEN.md sectie 4 met een echte drone afgaan (landen bij Stop, balk Opnieuw verbinden, Resource busy, Laden/Vol).
+Scope: alleen testen.
+Klaar als: alle punten afgevinkt.
+Test: zie FOUTMELDINGEN.md sectie 4.

@@ -496,3 +496,7 @@ body[data-code-mode="easy"] .easy-hide { display: none !important; }
   color: var(--muted); font-size: var(--fs-11); line-height: 1; cursor: pointer; vertical-align: middle; flex: none; }
 .help-i:hover { color: var(--text); border-color: var(--accent); }
 .manual-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
+
+.sc-lost { padding: 8px 12px; background: var(--err); color: #fff; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sc-lost.hidden { display: none; }
+.sc-lost button { cursor: pointer; }

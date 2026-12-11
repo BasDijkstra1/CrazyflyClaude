@@ -101,7 +101,7 @@ cflib.crtp.init_drivers()          # de Crazyradio klaarzetten
 URI = cf_script.uri("A")           # het radio-adres van drone A uit het paneel
 
 with SyncCrazyflie(URI, cf=Crazyflie(rw_cache=cf_script.cache())) as scf:
-    scf.cf.platform.send_arming_request(True)   # armen: nodig bij de Brushless
+    cf_script.arm(scf)   # armen: nodig bij de Brushless
     time.sleep(1.0)
     with MotionCommander(scf, default_height=0.4) as mc:   # opstijgen naar 0,4 m
         mc.forward(0.3)            # 30 cm vooruit

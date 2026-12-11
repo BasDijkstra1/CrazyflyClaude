@@ -17,7 +17,7 @@ URI = cf_script.uri("A")
 with SyncCrazyflie(URI, cf=Crazyflie(rw_cache=cf_script.cache())) as scf:
     # De Crazyflie 2.1 Brushless vliegt pas als hij gearmd is
     print("Armen...")
-    scf.cf.platform.send_arming_request(True)
+    cf_script.arm(scf)
     time.sleep(1.0)
     print("Opstijgen...")
     with MotionCommander(scf, default_height=0.4) as mc:

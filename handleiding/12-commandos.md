@@ -11,6 +11,7 @@ van het paneel (`cf_script`).
 | `cf_script.uri("A")` | Het radio-adres van drone A uit de instellingen van het paneel |
 | `cf_script.drones()` | Alle drones uit de instellingen: `{"A": "radio://...", ...}` |
 | `cf_script.cache()` | Map voor de cache van cflib (sneller verbinden) |
+| `cf_script.arm(scf)` | Arm de drone (nodig bij de Brushless); werkt met oude en nieuwe cflib |
 | `cf_script.stop_if_sim()` | Stopt het script netjes als het paneel zelf in simulatie draait en er geen echte drone is |
 | `cf_script.simulated()` | `True` als het paneel in simulatie draait |
 
@@ -19,7 +20,7 @@ van het paneel (`cf_script`).
 ```
 cflib.crtp.init_drivers()
 with SyncCrazyflie(URI, cf=Crazyflie(rw_cache=cf_script.cache())) as scf:
-    scf.cf.platform.send_arming_request(True)
+    cf_script.arm(scf)
     time.sleep(1.0)
 ```
 

@@ -28,8 +28,8 @@ IMU_VARS = [
 RANGE_VARS = ([(f"range.{r}", "uint16_t") for r in RANGE_NAMES]
               + [("range.zrange", "uint16_t"), ("pm.vbat", "float")]
               + [(f"motor.m{i}", "uint16_t") for i in range(1, 5)]
-              + [("motion.squal", "uint8_t")])     # kwaliteit van wat het Flow deck ziet (alleen met Flow deck)
-OPTIONAL_VARS = {"motion.squal"}       # niet melden als de drone deze niet heeft
+              + [("motion.squal", "uint8_t"), ("pm.state", "int8_t")])     # kwaliteit van wat het Flow deck ziet (alleen met Flow deck)
+OPTIONAL_VARS = {"motion.squal", "pm.state"}       # niet melden als de drone deze niet heeft
 
 _drivers_ready = False
 

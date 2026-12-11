@@ -246,15 +246,43 @@ def clean_context(raw, share_code=False):
     return ctx
 
 
+ANTWOORDEN_BESTAND = os.path.join(config.ROOT, "knowledge", "standaard_antwoorden.json")
+
+
+def standaard_antwoord(message, path=None):
+    """Vaste antwoorden op veelgestelde vragen (knowledge/standaard_antwoorden.json), zonder taalmodel.
+    Geeft de tekst (met link naar de handleiding) of None als de vraag op niets past."""
+    try:
+        with open(path or ANTWOORDEN_BESTAND, encoding="utf-8") as f:
+            items = json.load(f)["antwoorden"]
+    except (OSError, ValueError, KeyError):
+        return None
+    text = message.lower()
+    best, best_score = None, 0
+    for item in items:
+        score = sum(len(k) for k in item.get("trefwoorden", []) if k.lower() in text)
+        if score > best_score:
+            best, best_score = item, score
+    if not best or best_score < 6:
+        return None
+    reply = best["antwoord"]
+    if best.get("handleiding"):
+        reply += f"\n\nMeer lezen: {best.get('label') or 'handleiding'} (/handleiding/{best['handleiding']})"
+    return reply
+
+
 def ask(message, context=None, mode=None, share_code=False):
     """Vraag aan Buzz. Geeft {"ok", "reply", "coaching", "fallback"} of {"ok": False, "error"}."""
-    if not installed():
-        return {"ok": False, "error": "Buzz is niet geïnstalleerd op deze laptop"}
-    if not admin.get("buzz_enabled"):
+    if not admin.get("buzz_enabled") and installed():
         return {"ok": False, "error": "Buzz staat uit. Een beheerder zet hem aan op de admin-pagina."}
     message = (message or "").strip()
     if not message:
         return {"ok": False, "error": "Typ eerst een vraag"}
+    fixed = standaard_antwoord(message)
+    if fixed:
+        return {"ok": True, "reply": fixed, "coaching": None, "fallback": None, "standaard": True}
+    if not installed():
+        return {"ok": False, "error": "Buzz is niet geïnstalleerd op deze laptop"}
     ctx = clean_context(context, bool(share_code))
     if mode not in MODES:
         mode = "debugging" if ctx.get("diagnostics") else "casual"

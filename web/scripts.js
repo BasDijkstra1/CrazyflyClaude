@@ -50,7 +50,7 @@ cflib.crtp.init_drivers()
 URI = cf_script.uri("A")
 
 with SyncCrazyflie(URI, cf=Crazyflie(rw_cache=cf_script.cache())) as scf:
-    scf.cf.platform.send_arming_request(True)
+    cf_script.arm(scf)
     time.sleep(1.0)
     with MotionCommander(scf, default_height=0.4) as mc:
         # Zet hier je bouwstenen neer, bijvoorbeeld mc.forward(0.3)
@@ -299,7 +299,16 @@ function drawSim() {
 
 window.addEventListener('resize', () => drawSim());
 
+let lostDrones = [];
+function showLost(names) {
+  lostDrones = names || [];
+  $('sc-lost').classList.toggle('hidden', !lostDrones.length);
+  $('sc-lost-text').textContent = lostDrones.length ? `Drone ${lostDrones.join(', ')} is niet meer verbonden met het paneel.` : '';
+}
+
 export function onScriptMessage(msg) {
+  if (msg.kind === 'lost') { line('err', msg.text); showLost(msg.lost); return; }
+  if (msg.kind === 'start') showLost([]);
   if (msg.type === 'script_sim') {
     simState = msg.state;
     $('sc-sim').classList.remove('hidden');
@@ -309,6 +318,7 @@ export function onScriptMessage(msg) {
   if (msg.type === 'script_status') {
     $('console').innerHTML = '';
     (msg.log || []).forEach(l => line(l.kind, l.text, l.t));
+    showLost(msg.lost);
     setRunning(!!msg.running);
     return;
   }
@@ -403,6 +413,7 @@ async function createNew() {
 
 export function initScripts(ctx) {
   send = ctx.send;
+  $('sc-reconnect').addEventListener('click', () => { lostDrones.forEach(d => send({ type: 'connect', drone: d })); showLost([]); });
   area().disabled = true;
   area().addEventListener('input', render);
   area().addEventListener('scroll', syncScroll);

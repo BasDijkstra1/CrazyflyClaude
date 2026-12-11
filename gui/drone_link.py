@@ -18,6 +18,7 @@ import threading
 import time
 from types import SimpleNamespace
 
+import cf_script
 import config
 from core import decks as deck_info
 from core.errors import explain
@@ -145,7 +146,7 @@ class DroneLink:
             "x": None, "y": None, "z": 0.0, "roll": 0.0, "pitch": 0.0, "yaw": 0.0,
             "gyro": [0.0, 0.0, 0.0], "acc": [0.0, 0.0, 0.0],
             "ranges": {r: None for r in RANGE_NAMES}, "zrange": None, "squal": None,
-            "vbat": 0.0, "motors": [0, 0, 0, 0], "link": None, "updated": 0.0,
+            "vbat": 0.0, "charge": None, "motors": [0, 0, 0, 0], "link": None, "updated": 0.0,
             "supervisor": None, "motor_log": False,
         }
 
@@ -319,10 +320,11 @@ class DroneLink:
         sv = decode_supervisor(self.t["supervisor"])
         if sv is None:
             return
-        platform = getattr(self.scf.cf, "platform", None) if self.scf else None
-        if (sv["crashed"] or sv["tumbled"]) and not sv["locked"] and platform is not None \
-                and hasattr(platform, "send_crash_recovery_request"):
-            platform.send_crash_recovery_request()
+        if (sv["crashed"] or sv["tumbled"]) and not sv["locked"] and self.scf:
+            try:
+                cf_script._cf_request(self.scf.cf, "send_crash_recovery_request")
+            except Exception:
+                pass
             time.sleep(0.5)
             sv = decode_supervisor(self.t["supervisor"])
         problem = supervisor_problem(sv)
@@ -340,10 +342,9 @@ class DroneLink:
         h = zr if zr is not None else self.t.get("z")
         if h is not None and h > 0.15:
             return                     # nog in de lucht (bijv. fout tijdens een missie): niet laten vallen
-        platform = getattr(self.scf.cf, "platform", None) if self.scf else None
-        if platform is not None and hasattr(platform, "send_arming_request"):
+        if self.scf:
             try:
-                platform.send_arming_request(False)
+                cf_script.arm_cf(self.scf.cf, False)
             except Exception:
                 pass
 
@@ -405,6 +406,8 @@ class DroneLink:
                 t["zrange"] = mm_to_m(data["range.zrange"])
             if "motion.squal" in data:
                 t["squal"] = int(data["motion.squal"])
+            if "pm.state" in data:
+                t["charge"] = int(data["pm.state"])      # 0 accu, 1 laden, 2 vol, 3 bijna leeg
             if "pm.vbat" in data:
                 t["vbat"] = data["pm.vbat"]
                 self._vbat_avg = (data["pm.vbat"] if self._vbat_avg == 0.0
@@ -493,9 +496,11 @@ class DroneLink:
         if sv is None:
             return True, ""   # oude firmware zonder supervisor: niets te doen
         problem = supervisor_problem(sv)
-        platform = getattr(self.scf.cf, "platform", None) if self.scf else None
-        if sv["crashed"] and platform is not None and hasattr(platform, "send_crash_recovery_request"):
-            platform.send_crash_recovery_request()
+        if sv["crashed"] and self.scf:
+            try:
+                cf_script._cf_request(self.scf.cf, "send_crash_recovery_request")
+            except Exception:
+                pass
             time.sleep(0.5)
             sv = decode_supervisor(self.t["supervisor"])
             problem = supervisor_problem(sv)
@@ -503,10 +508,11 @@ class DroneLink:
             return False, problem
         if sv["armed"]:
             return True, ""
-        if platform is None or not hasattr(platform, "send_arming_request"):
+        try:
+            cf_script.arm_cf(self.scf.cf, True)
+        except Exception:
             return False, ("De drone moet gearmd worden, maar deze cflib-versie kan dat niet. "
                            "Update met: python -m pip install -U cflib")
-        platform.send_arming_request(True)
         end = time.time() + 2.0
         while time.time() < end:
             time.sleep(0.1)
@@ -697,11 +703,11 @@ class DroneLink:
         """Motoren weer vergrendelen (alleen op de grond)."""
         if self.status != "connected" or self.mode != "idle":
             return False
-        platform = getattr(self.scf.cf, "platform", None) if self.scf else None
-        if platform is None or not hasattr(platform, "send_arming_request"):
+        try:
+            cf_script.arm_cf(self.scf.cf, False)
+        except Exception:
             self.hub.log(f"{self.name}: deze cflib-versie kan niet ontarmen", "warn")
             return False
-        platform.send_arming_request(False)
         self.hub.log(f"{self.name}: niet meer gearmd")
         return True
 
@@ -723,12 +729,10 @@ class DroneLink:
                     cf.commander.send_stop_setpoint()
                 except Exception:
                     pass
-            platform = getattr(cf, "platform", None)
-            if platform is not None and hasattr(platform, "send_arming_request"):
-                try:
-                    platform.send_arming_request(False)
-                except Exception:
-                    pass
+            try:
+                cf_script.arm_cf(cf, False)
+            except Exception:
+                pass
         flying = self.mode != "idle" or (self.t.get("z") or 0) > 0.1
         if self.mode == "mission":
             self.hub.mission.stop_drone(self.name)
@@ -783,7 +787,7 @@ class DroneLink:
                 if 0 < self._vbat_avg < config.BATTERY_MIN:
                     low_since = low_since or now
                     if now - low_since > config.BATTERY_LOW_TIME:
-                        self.hub.log(f"{self.name}: accu bijna leeg ({self._vbat_avg:.2f} V), landen", "warn", popup=True)
+                        self.hub.log(f"{self.name}: accu bijna leeg ({self._vbat_avg:.2f} V), landen. Zie de handleiding: /handleiding/03-accu-en-lampjes.md", "warn", popup=True)
                         break
                 else:
                     low_since = None

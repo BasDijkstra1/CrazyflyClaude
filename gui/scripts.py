@@ -28,8 +28,12 @@ MAX_CODE = 500_000
 MAX_LINE = 2000
 FLUSH_EVERY = 0.1        # s: uitvoer van een script gaat in pakketjes naar de browser, niet per regel
 MAX_PER_FLUSH = 200      # regels per pakketje; print een script sneller, dan slaan we regels over
+STOP_GRACE = 8.0          # s: zo lang mag een script landen (MotionCommander daalt met 0,2 m/s) voor het hard gedood wordt
 DISCONNECT_WAIT = 8.0    # s: zo lang mag het loskoppelen van de drones duren voor het script start
 RADIO_FREE_WAIT = 1.0    # s: daarna even wachten tot de Crazyradio echt vrij is
+RECONNECT_TRIES = 5      # na het script: zo vaak proberen de drone weer te verbinden
+RECONNECT_GAP = 2.5      # s tussen die pogingen (de USB-stick is soms nog even 'Resource busy')
+RECONNECT_MAX = 40.0     # s: zo lang mag één verbindpoging duren
 SIM_PREFIX = "@@SIM "    # zo begint een regel met de toestand van de gesimuleerde drone (niet in de console)
 WORLDS = ("leeg", "doos")
 
@@ -114,6 +118,9 @@ class ScriptRunner:
         self.sim = sim
         self.send = send                      # async functie: stuurt een dict naar alle browsers
         self.proc = None
+        self._to_reconnect = []
+        self._emerg = False
+        self.lost = []                        # drones die na een script niet terugverbonden zijn
         self.name = None
         self.started = 0.0
         self.log = collections.deque(maxlen=BACKLOG)
@@ -189,7 +196,10 @@ class ScriptRunner:
     def status(self):
         return {"running": self.running(), "name": self.name if self.running() else None,
                 "simulating": self.simulating and self.running(),
-                "log": list(self.log)}
+                "lost": self._lost_now(), "log": list(self.log)}
+
+    def _lost_now(self):
+        return [n for n in self.lost if n in self.hub.drones and self.hub.drones[n].scf is None]
 
     def _busy_drones(self):
         """Drones die al met de Crazyradio verbonden zijn (het script kan die dan niet gebruiken)."""
@@ -231,6 +241,7 @@ class ScriptRunner:
                 return {"ok": False, "error": "Loskoppelen van de drone duurt te lang. Zet de drone uit en "
                                               "aan, of haal de Crazyradio eruit en steek hem er weer in"}
             await asyncio.sleep(RADIO_FREE_WAIT)   # cflib geeft de USB-stick net na het sluiten vrij
+            self._to_reconnect = list(connected)   # na het script verbinden we ze weer
         return await self._launch(name, p)
 
     async def _launch(self, name, p, simulate=False, world="doos"):
@@ -246,6 +257,8 @@ class ScriptRunner:
             env["CF_SCRIPT_SIM"] = "1"
             env["CF_SIM_WORLD"] = json.dumps(sim_world(world))
         self.simulating = simulate
+        self.lost = []
+        self._emerg = False
         self._sim_state = None
         self.proc = await asyncio.create_subprocess_exec(
             sys.executable, "-u", p, cwd=scripts_dir(), env=env,
@@ -331,6 +344,7 @@ class ScriptRunner:
                 self._kill_group(proc, signal.SIGKILL)
                 await proc.wait()
         code = proc.returncode
+        self._kill_group(proc, signal.SIGKILL)   # een achtergebleven kindproces houdt anders de Crazyradio vast
         await asyncio.sleep(0.1)            # laat de laatste regels nog binnenkomen
         await self._flush()
         if self._stopping:
@@ -339,6 +353,47 @@ class ScriptRunner:
             await self._emit("exit", f"✓ {name} klaar")
         else:
             await self._emit("exit", f"✗ {name} stopte met foutcode {code}")
+        if not self._emerg:                 # na een noodstop doet emergency() dit zodra de motoren uit zijn
+            asyncio.create_task(self._reconnect_after())
+
+    async def _reconnect_after(self):
+        """
+        Het panel koppelde de drones los voor het script (de Crazyradio kan maar één verbinding tegelijk). Na het
+        script, hoe dat ook eindigde (klaar, vuist, Stop, Noodstop, fout, maximale tijd), verbinden we ze weer,
+        met een logregel per stap. Lukt het niet, dan staat er wat de gebruiker moet doen.
+        """
+        names, self._to_reconnect = self._to_reconnect, []
+        if not names or self.sim or self.simulating:
+            return
+        await asyncio.sleep(RADIO_FREE_WAIT)           # de Crazyradio moet eerst vrij zijn
+        loop = asyncio.get_running_loop()
+        for n in names:
+            d = self.hub.drones.get(n)
+            if d is None or d.scf is not None or d.status not in ("offline", "error"):
+                continue
+            self.hub.log(f"Drone {n}: het script is afgelopen, opnieuw verbinden met het panel…")
+            ok = False
+            for attempt in range(1, RECONNECT_TRIES + 1):
+                if self.running():
+                    return                              # er is al een nieuw script: dat heeft de radio nodig
+                try:
+                    ok = await asyncio.wait_for(loop.run_in_executor(None, d.connect), RECONNECT_MAX)
+                except asyncio.TimeoutError:
+                    ok = False
+                except Exception as e:
+                    self.hub.log(f"Drone {n}: opnieuw verbinden gaf een fout ({e})", "warn")
+                    ok = False
+                if ok:
+                    break
+                self.hub.log(f"Drone {n}: opnieuw verbinden mislukt (poging {attempt}/{RECONNECT_TRIES})", "warn")
+                await asyncio.sleep(RECONNECT_GAP)
+            if not ok:
+                text = (f"Drone {n} is niet meer verbonden met het paneel. Klik op Opnieuw verbinden. Lukt dat niet: "
+                        f"haal de Crazyradio uit de pc, steek hem er weer in en controleer of de drone aan staat. Zie de handleiding: /handleiding/05-verbinden.md")
+                self.hub.log(text, "error")
+                self.lost.append(n)
+                await self.send({"type": "script", "kind": "lost", "text": text, "lost": self._lost_now(),
+                                 "running": self.running(), "name": self.name})
 
     @staticmethod
     def _kill_group(proc, sig):
@@ -348,14 +403,20 @@ class ScriptRunner:
             pass
 
     async def stop(self):
-        """Netjes stoppen (Ctrl+C-signaal), en als het script blijft hangen alsnog hard."""
+        """
+        Netjes stoppen (Ctrl+C-signaal), en als het script blijft hangen (lus, wachttijd, een except die het
+        signaal opvangt, of een geblokkeerd Ctrl+C) na STOP_GRACE s hard doden. Het script krijgt tijd om te
+        landen; de console toont "Landen…" zolang dat loopt. De noodstop (emergency) blijft direct.
+        De uitvoer meldt "gestopt" zodra het proces weg is.
+        """
         if not self.running():
             return
         proc = self.proc
         self._stopping = True
         self._kill_group(proc, signal.SIGINT)
+        await self._emit("err", f"Landen… (de drone daalt rustig, dit duurt tot {STOP_GRACE:.0f} s)")
         try:
-            await asyncio.wait_for(proc.wait(), 2.5)
+            await asyncio.wait_for(proc.wait(), STOP_GRACE)
         except asyncio.TimeoutError:
             self._kill_group(proc, signal.SIGKILL)
 
@@ -364,6 +425,7 @@ class ScriptRunner:
         was_running = self.running()
         if was_running:
             self._stopping = True
+            self._emerg = not self.sim and not self.simulating   # geen automatisch opnieuw verbinden na een noodstop
             self._kill_group(self.proc, signal.SIGKILL)
             await self._emit("err", "NOODSTOP: script direct gestopt" + (
                 "" if self.simulating else ", motoren worden uitgezet"))
