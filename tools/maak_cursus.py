@@ -35,15 +35,16 @@ STEPS_EVENTS = {   # steps.json: id -> (gebeurtenis, veilig doorgaan, meetregel)
     "usb": ("usb_detected", True, ["radio_count"]),
     "connect": ("assigned_drone_connected", True, ["status", "link"]),
     "flow-check": ("flow_deck_detected", True, ["decks"]),
+    "estop-training": ("emergency_pressed", False, []),     # de student drukt echt op de noodstop
 }
-SAFETY_IDS = {"safety", "estop-training", "flight-area", "preflight", "takeoff", "hover", "pitch-flight",
+SAFETY_IDS = {"safety", "flight-area", "preflight", "takeoff", "hover", "pitch-flight",
               "roll-flight", "yaw-flight", "height-flight", "land", "core-flight", "stap-9", "stap-8",
               "hardware-checkpoint", "verbinding-checkpoint"}
 LEVEL0_SAFETY = {"safety", "hardware-checkpoint", "stap-4", "stap-9"}
 LEVEL0_VIDEOS = {"stap-2": ["install-motor-cable", "install-motor-screws"], "stap-3": ["install-prop", "detach-prop"],
                  "stap-4": ["install-prop-guards", "detach-prop-guards"], "stap-5": ["battery-foam"],
                  "stap-6": ["install-pin-headers"], "stap-8": ["battery-install"], "stap-9": ["power-on-button"]}
-RENAMES = (("DCC Studio", "Crazyfly Coding"), ("Mission Control", "het Panel"))
+RENAMES = (("DCC Studio", "DCC26"), ("Crazyfly Coding", "DCC26"), ("Studio", "DCC26"), ("Mission Control", "het Panel"))
 
 IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 

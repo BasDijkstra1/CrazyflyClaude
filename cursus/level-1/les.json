@@ -21,7 +21,7 @@
    "id": "mission",
    "kind": "uitleg",
    "titel": "Wat ga je maken?",
-   "tekst": "Je gaat eerst oefenen met je controller in een virtuele omgeving. Daarna vlieg je met je eigen Crazyflie. Je begint met opstijgen en stilhangen, oefent de bewegingen één voor één en landt zelf. Tot slot probeer je een korte vlucht met alle bewegingen samen.",
+   "tekst": "Je vliegt met je eigen Crazyflie. Je begint met opstijgen en stilhangen, oefent de bewegingen één voor één en landt zelf. Tot slot probeer je een korte vlucht met alle bewegingen samen.",
    "media": [],
    "event": null,
    "veilig_doorgaan": false,
@@ -34,7 +34,7 @@
    "id": "equipment",
    "kind": "uitleg",
    "titel": "Benodigdheden",
-   "tekst": "- Jouw genummerde Bitcraze Crazyflie 2.1 Brushless met prop guards, accu en Flow deck v2.\n- Crazyradio 2.0 en 8BitDo Ultimate 2C Wired Controller met USB-kabel.\n- Cursuslaptop met Crazyfly Coding en vooraf geteste firmware.\n- Speelmat met zichtbaar vloerpatroon en een door de docent vrijgegeven vlieggebied.",
+   "tekst": "- Jouw genummerde Bitcraze Crazyflie 2.1 Brushless met prop guards, accu en Flow deck v2.\n- Crazyradio 2.0 en 8BitDo Ultimate 2C Wired Controller met USB-kabel.\n- Cursuslaptop met DCC26 en vooraf geteste firmware.\n- Speelmat met zichtbaar vloerpatroon en een door de docent vrijgegeven vlieggebied.",
    "media": [],
    "event": null,
    "veilig_doorgaan": false,
@@ -90,11 +90,11 @@
   },
   {
    "id": "estop-training",
-   "kind": "veiligheid",
+   "kind": "automatisch",
    "titel": "Oefen de noodstop",
-   "tekst": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.",
+   "tekst": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in DCC26 (rode knop). De stap gaat door zodra de app de noodstop ziet.",
    "media": [],
-   "event": null,
+   "event": "emergency_pressed",
    "veilig_doorgaan": false,
    "meter": [],
    "items": [],
@@ -107,25 +107,6 @@
    "titel": "Nieuwe drone- en roboticaconcepten",
    "tekst": "- Roll: kantelen naar links of rechts.\n- Pitch: kantelen naar voren of achteren.\n- Yaw: draaien om de verticale as.\n- Thrust: totale stuwkracht; beïnvloedt hoogte.\n- Hover mode: ondersteunde beweging en stilhangen.\n- Optical flow: beweging schatten uit vloerbeelden.\n- Body-frame: richtingen ten opzichte van de neus van de drone.\n- Ground effect: veranderde luchtstroming dicht bij de grond.",
    "media": [],
-   "event": null,
-   "veilig_doorgaan": false,
-   "meter": [],
-   "items": [],
-   "hints": [],
-   "buzz_hints": []
-  },
-  {
-   "id": "axis-trainer",
-   "kind": "uitleg",
-   "titel": "Oefen roll, pitch, yaw en thrust",
-   "tekst": "Probeer de sticks van de controller. Kijk naar de virtuele Crazyflie: kantelen bij roll en pitch, draaien bij yaw en een beetje omhoog of omlaag bij de hoogte-input. De drone vliegt hier niet weg.",
-   "media": [
-    {
-     "type": "image",
-     "src": "media/gen/paneel-besturing.png",
-     "alt": "Het Panel: rechts de besturing en metingen (indeling, zonder meetwaarden)"
-    }
-   ],
    "event": null,
    "veilig_doorgaan": false,
    "meter": [],
@@ -232,7 +213,7 @@
    "id": "connect",
    "kind": "automatisch",
    "titel": "Verbind je eigen Crazyflie",
-   "tekst": "Zet je drone aan en wacht tot de opstart klaar is. In het Panel zie je welke drones online of beschikbaar zijn. Zoek jouw setnummer en verbind alleen die drone. Studio kan uiteindelijk meerdere drones beheren, maar voor deze les gebruik je er precies één.",
+   "tekst": "Zet je drone aan en wacht tot de opstart klaar is. In het Panel zie je welke drones online of beschikbaar zijn. Zoek jouw setnummer en verbind alleen die drone. DCC26 kan uiteindelijk meerdere drones beheren, maar voor deze les gebruik je er precies één.",
    "media": [
     {
      "type": "image",
@@ -260,7 +241,7 @@
    "id": "flow-check",
    "kind": "automatisch",
    "titel": "Controleer de Flow deck",
-   "tekst": "Controleer in Studio of de Flow deck v2 herkend wordt en of de benodigde sensor- en positiegegevens beschikbaar zijn. Hover mode helpt alleen wanneer de drone bruikbare informatie heeft. Bij een waarschuwing ga je niet vliegen; vraag hulp.",
+   "tekst": "Controleer in DCC26 of de Flow deck v2 herkend wordt en of de benodigde sensor- en positiegegevens beschikbaar zijn. Hover mode helpt alleen wanneer de drone bruikbare informatie heeft. Bij een waarschuwing ga je niet vliegen; vraag hulp.",
    "media": [],
    "event": "flow_deck_detected",
    "veilig_doorgaan": false,
@@ -275,7 +256,7 @@
    "id": "preflight",
    "kind": "checklist",
    "titel": "Laatste controle vóór opstijgen",
-   "tekst": "Leg de drone op de startplek, neus van je af. Controleer de onderstaande punten en kijk naar de actuele status in Studio. Bijvoorbeeld: accuspanning 4,20 V. Dat is een voorbeeld, niet jouw gemeten waarde. Studio bepaalt met de geteste cursusconfiguratie of de accu voldoende geladen is om op te stijgen.",
+   "tekst": "Leg de drone op de startplek, neus van je af. Controleer de onderstaande punten en kijk naar de actuele status in DCC26. Bijvoorbeeld: accuspanning 4,20 V. Dat is een voorbeeld, niet jouw gemeten waarde. DCC26 bepaalt met de geteste cursusconfiguratie of de accu voldoende geladen is om op te stijgen.",
    "media": [],
    "event": null,
    "veilig_doorgaan": false,
@@ -293,7 +274,7 @@
    "id": "takeoff",
    "kind": "veiligheid",
    "titel": "Je eerste take-off",
-   "tekst": "Kijk naar de drone. Druk op de in Studio aangegeven take-offknop (beoogd A). De Crazyflie stijgt gecontroleerd op naar de ingestelde oefenhoogte, voorlopig ongeveer 40 cm. Houd de sticks neutraal. Blijf op je observatieplek.",
+   "tekst": "Kijk naar de drone. Druk op de in DCC26 aangegeven take-offknop (beoogd A). De Crazyflie stijgt gecontroleerd op naar de ingestelde oefenhoogte, voorlopig ongeveer 40 cm. Houd de sticks neutraal. Blijf op je observatieplek.",
    "media": [
     {
      "type": "image",
@@ -388,7 +369,7 @@
    "id": "height-flight",
    "kind": "veiligheid",
    "titel": "Hoogte aanpassen",
-   "tekst": "Beweeg de hoogtestick voorzichtig omhoog en daarna omlaag. De drone stijgt of daalt binnen de afgesproken hoogtezone. Laat de stick los om de hoogte ongeveer vast te houden. Blijf niet vlak boven de vloer hangen. Bekijk de gemeten hoogte in Studio.",
+   "tekst": "Beweeg de hoogtestick voorzichtig omhoog en daarna omlaag. De drone stijgt of daalt binnen de afgesproken hoogtezone. Laat de stick los om de hoogte ongeveer vast te houden. Blijf niet vlak boven de vloer hangen. Bekijk de gemeten hoogte in DCC26.",
    "media": [
     {
      "type": "image",
@@ -407,7 +388,7 @@
    "id": "land",
    "kind": "veiligheid",
    "titel": "Land je drone",
-   "tekst": "Je hebt je eerste vlucht gemaakt! Druk op de aangegeven landingsknop (beoogd B). De Crazyflie landt gecontroleerd. Wacht tot de motoren uit zijn en Studio bevestigt dat de vlucht is beëindigd. Loop pas daarna naar de drone.",
+   "tekst": "Je hebt je eerste vlucht gemaakt! Druk op de aangegeven landingsknop (beoogd B). De Crazyflie landt gecontroleerd. Wacht tot de motoren uit zijn en DCC26 bevestigt dat de vlucht is beëindigd. Loop pas daarna naar de drone.",
    "media": [
     {
      "type": "image",

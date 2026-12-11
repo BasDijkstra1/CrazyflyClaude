@@ -35,6 +35,9 @@ def _load(lesid):
         return None
 
 
+HIDDEN = ("level-0",)     # Build and Connect wordt niet gegeven; bestanden en voortgang blijven staan (bouwinfo: handleiding)
+
+
 def list_cursus():
     """Alle lessen met hun stappen, plus de gebeurtenissen die de browser mag gebruiken."""
     lessen = []
@@ -42,7 +45,7 @@ def list_cursus():
     if os.path.isdir(d):
         for name in sorted(os.listdir(d)):
             les = _load(name)
-            if les:
+            if les and name not in HIDDEN:
                 lessen.append(les)
     return {"lessen": lessen, "events": {k: v["blijvend"] for k, v in ev.EVENTS.items()},
             "sim_handmatig": list(ev.SIM_HANDMATIG), "hint_doelen": ev.HINT_DOELEN, "hint_standaard": ev.STANDAARD_HINTS,

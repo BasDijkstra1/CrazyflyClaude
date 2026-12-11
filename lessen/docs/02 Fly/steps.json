@@ -28,7 +28,7 @@
       "id": "mission",
       "heading": "2. Wat ga je maken?",
       "estimated_minutes": 0.5,
-      "activity": "Je gaat eerst oefenen met je controller in een virtuele omgeving. Daarna vlieg je met je eigen Crazyflie. Je begint met opstijgen en stilhangen, oefent de bewegingen één voor één en landt zelf. Tot slot probeer je een korte vlucht met alle bewegingen samen.",
+      "activity": "Je vliegt met je eigen Crazyflie. Je begint met opstijgen en stilhangen, oefent de bewegingen één voor één en landt zelf. Tot slot probeer je een korte vlucht met alle bewegingen samen.",
       "ui_notes": "Korte visuele route: aansluiten → oefenen → vliegen → landen. Afbeelding van Crazyflie, controller en laptop; geen bediening op dit scherm.",
       "checkpoint": {
         "type": "manual",
@@ -102,7 +102,7 @@
       "id": "estop-training",
       "heading": "6. Oefen de noodstop",
       "estimated_minutes": 1,
-      "activity": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.",
+      "activity": "Als de vlucht niet meer veilig verloopt, moet je meteen kunnen ingrijpen. Gebruik de normale landing wanneer dat nog veilig kan. Bij direct gevaar gebruik je de afgesproken noodstop.\n\nOefen het nu, met de drone nog op de grond: druk op de **Noodstop**-knop in DCC26 (rode knop). De stap gaat door zodra de app de noodstop ziet.",
       "ui_notes": "Twee onafhankelijke oefenchecks (Space, controller-noodstop). Gebruik een geïsoleerde inputtrainer met geblokkeerde hardware-uitvoer; oefen geen motoractivering. Na elke echte knopinput groen met tekst en bevestiging. Druk vanuit checklist/iframe moet niet per ongeluk normale UI-acties veroorzaken. In vlucht moet noodstop onafhankelijk bereikbaar zijn; toetsfocus/modals/iframe testen. Y voorlopig; mapping valideren. Leg verschil vast tussen Studio emergency (missie afbreken en landen) en afzonderlijke motorstop/kill (valrisico). Geen oefening die live emergency vervangt.",
       "checkpoint": {
         "type": "manual",
@@ -128,23 +128,6 @@
       "coach": {
         "hints": [
           "Kijk naar de huidige stap en de status in Studio; vraag de docent bij een veiligheidswaarschuwing."
-        ],
-        "pause_during_flight": true
-      }
-    },
-    {
-      "id": "axis-trainer",
-      "heading": "8. Oefen roll, pitch, yaw en thrust",
-      "estimated_minutes": 1.5,
-      "activity": "Probeer de sticks van de controller. Kijk naar de virtuele Crazyflie: kantelen bij roll en pitch, draaien bij yaw en een beetje omhoog of omlaag bij de hoogte-input. De drone vliegt hier niet weg.",
-      "ui_notes": "Hergebruik bestaande Crazyflie-3D-weergave in aparte simulatortrainer, positie x/y vast, beperkte illustratieve rotaties en hoogte. Live controllerbalkjes, neutraalstand en tekst zoals Pitch forward, Roll left, Yaw right, Thrust up (of hoogte-input). Meerdere inputs tegelijk zichtbaar. Reset naar neutraal; geen hardwarecommando's. Observeer elke richting via inputevents met deadzone; alle vier assen geoefend.",
-      "checkpoint": {
-        "type": "manual",
-        "criteria": "Zie schermnotities; automatische signalen zijn voorgesteld, fysieke veiligheid vereist afzonderlijke bevestiging."
-      },
-      "coach": {
-        "hints": [
-          "Welke as verandert wanneer je de stick beweegt?"
         ],
         "pause_during_flight": true
       }

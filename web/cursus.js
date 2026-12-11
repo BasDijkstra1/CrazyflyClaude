@@ -106,6 +106,7 @@ function movement(d) {
   return hist.length > 3 && (span(1) >= MOVE_DEG || span(2) >= MOVE_DEG);
 }
 
+let estopBase = null;           // aantal noodstops toen de stap begon: alleen een nieuwe noodstop telt
 function holds(name) {
   if (!S) return false;
   const d = drone();
@@ -119,6 +120,7 @@ function holds(name) {
     case 'battery_read': return fresh && d.vbat > 0;
     case 'flow_deck_detected': return live && Array.isArray(d.decks) && d.decks.some(x => x.id === 'bcFlow2');
     case 'link_quality': return live && d.link != null;
+    case 'emergency_pressed': return hold(name, (S.estop_n || 0) > (estopBase === null ? (estopBase = S.estop_n || 0) : estopBase));
     case 'controller_input': {
       const g = S.gamepad;
       const moved = !!g && (Object.values(g.buttons || {}).some(Boolean) || Object.values(g.axes || {}).some(v => Math.abs(v) > 0.2));
@@ -185,6 +187,7 @@ function go(n) {
   if (!l || n < 0 || n >= l.steps.length) return;
   const target = l.steps[n];
   if (n < si && target.kind !== 'uitleg' && status(l, target)) save(l, target, null);   // terug = opnieuw doen
+  estopBase = S ? S.estop_n || 0 : null;
   stay = n < si; si = n; doneAt = status(l, target) ? performance.now() : 0; msg = '';
   buildCard();
 }
@@ -375,7 +378,7 @@ function patch() {
 }
 
 const CUR_KEY = 'cf-les-cur';
-const lesNr = l => { const m = /(\d+)$/.exec(l.lesson_id); return m ? Number(m[1]) + 1 : null; };   // level-0 = Les 1 (cursusmap 01)
+const lesNr = l => { const m = /(\d+)$/.exec(l.lesson_id); return m ? Number(m[1]) : null; };   // level-1 = Les 1 (level-0 staat niet in het Les-paneel)
 
 function buildList() {
   R.rows = [];

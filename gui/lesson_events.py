@@ -17,6 +17,7 @@ EVENTS = {
     "battery_read": {"blijvend": False, "tekst": "Accuspanning wordt gemeten"},
     "flow_deck_detected": {"blijvend": True, "tekst": "Flow deck herkend"},
     "link_quality": {"blijvend": False, "tekst": "Link quality wordt gemeten"},
+    "emergency_pressed": {"blijvend": False, "tekst": "Noodstop ingedrukt"},
     "controller_input": {"blijvend": False, "tekst": "Controller beweegt"},
 }
 

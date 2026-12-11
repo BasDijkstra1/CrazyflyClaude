@@ -94,3 +94,15 @@ Doel: De punten uit FOUTMELDINGEN.md sectie 4 met een echte drone afgaan (landen
 Scope: alleen testen.
 Klaar als: alle punten afgevinkt.
 Test: zie FOUTMELDINGEN.md sectie 4.
+
+#021 | Virtuele vlucht met controller (0.9.8) | Status: open
+Doel: Virtuele vlucht met controller: tutorial volgen in een virtuele omgeving. Tijdens de virtuele vlucht mag de echte drone NOOIT aan gaan (harde blokkade op motor- en vliegcommando's naar de radio).
+Scope: de stap "Oefen roll, pitch, yaw en thrust" (axis-trainer) is uit level 1 gehaald omdat er geen virtuele drone is.
+Klaar als: virtuele omgeving bestaat en de blokkade op radiocommando's is getest.
+Test: virtuele vlucht starten met een echte drone aan; geen enkel motor- of vliegcommando bereikt de radio.
+
+#022 | Handmatig testen lesstof 0.9.8 | Status: open
+Doel: in het Les-paneel controleren: (1) lijst begint met Les 1 = Fly en toont geen Build and Connect; (2) oude voortgang van level 1 is er nog; (3) stap "Oefen de noodstop" blijft staan tot je op Noodstop drukt (hardware en --sim), een eerdere noodstop telt niet mee; (4) handleiding hoofdstuk 1 toont de aan/uit-knop en "Decks monteren".
+Scope: alleen testen.
+Klaar als: alle vier gezien.
+Test: zie Doel.

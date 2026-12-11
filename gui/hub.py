@@ -46,6 +46,7 @@ class Hub:
         self.scan_state = {"busy": False, "time": None, "found": [], "progress": 0.0}
         self._scan_lock = threading.Lock()
         self.check_busy = False
+        self.estop_n = 0
         self._logs = queue.Queue()
         self.log_history = collections.deque(maxlen=200)
         self._radio_count = 1 if sim else 0
@@ -128,6 +129,7 @@ class Hub:
             "mission": self.mission.snapshot(),
             "scan": self.scan_state,
             "radio_count": self.radio_count(),
+            "estop_n": self.estop_n,
             "check_busy": self.check_busy,
             "gamepad": self.gamepad.snapshot(),
             "logs": self.drain_logs(),
@@ -141,6 +143,7 @@ class Hub:
 
     def emergency(self):
         """Noodstop: bij alle verbonden drones direct motoren uit en ontarmen, daarna de missie stoppen."""
+        self.estop_n += 1                          # de les ziet hieraan dat de noodstop echt is ingedrukt
         hit = 0
         for d in self.drones.values():
             if d.scf is not None:

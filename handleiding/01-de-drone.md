@@ -19,6 +19,18 @@ Het kleine bultje van de antenne zit aan de **voorkant**. Aan de **achterkant** 
 lampjes. Zet de drone voor het vliegen altijd zo neer dat de voorkant van je af wijst: dan doet
 "vooruit" op het scherm ook echt vooruit.
 
+## De aan/uit-knop
+
+De aan/uit-knop is een klein **drukknopje** op het printplaatje, aan de **voorkant rechts**, vlak naast motor M1.
+
+![De drone van boven: de aan/uit-knop zit rechtsvoor, naast motor M1](afbeeldingen/aan-uit-knop.svg)
+
+- **Aanzetten:** sluit de accu aan en druk **één keer kort** op de knop. De lampjes gaan aan.
+- **Uitzetten:** haal de accu los.
+- De knop zit tussen de motor en de printplaat: gebruik een vinger of een nagel, niet iets scherps.
+
+Zet de drone na het aanzetten plat en stil neer (zie [Accu en lampjes](03-accu-en-lampjes.md#aanzetten)).
+
 ## De vier motoren
 
 Van boven gezien, met de voorkant van je af:
@@ -65,6 +77,29 @@ laat hem dan niet opstijgen; verbinden en de motortest kunnen wel.
 De Multi-ranger meet alleen afstanden. De drone ontwijkt uit zichzelf niets. Het Control Panel
 gebruikt de metingen wel: tijdens het vliegen met de hand stuurt het niet verder naar een obstakel toe
 dan de ingestelde afstand (zie hoofdstuk 6).
+
+## Decks monteren
+
+Decks zijn extra printplaatjes die je op de drone steekt (Flow deck, Multi-ranger, enzovoort). Op elk deck
+staan kleine **oriëntatiesymbolen**:
+
+- Het kleine **pijltje** op het deck wijst naar de **voorkant** van de drone (de kant van de antenne).
+- Een **stip** staat voor de **bovenkant** van het deck, een **kruis** voor de **onderkant**.
+
+Welke kant waar zit:
+
+- **Flow deck v2:** onder de drone, met de sensoren naar de vloer. Niet afdekken.
+- **Multi-ranger deck:** boven op de drone, de afstandssensoren kijken naar voren, achteren, links, rechts en omhoog.
+
+Zo monteer je een deck:
+
+1. Zet de drone uit en haal de accu en de USB-kabel los. Monteer of verwijder nooit een deck terwijl de drone stroom heeft.
+2. Leg het deck met het pijltje naar de voorkant van de drone.
+3. Zet alle pinnen boven de connectoren en druk het deck **recht** naar beneden. Niet scheef of met één kant eerst.
+4. Controleer: pijltje naar voren, alle pinnen zitten in de connector, het deck zit stevig en niet scheef.
+
+Een deck dat verkeerd om zit kan de elektronica beschadigen. Twijfel je: vraag de docent. Of het deck door de drone
+herkend wordt, zie je in het paneel bij de decks (zie [Sensoren](07-sensoren.md)).
 
 ## In het kort
 
